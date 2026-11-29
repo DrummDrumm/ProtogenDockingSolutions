@@ -28,6 +28,8 @@ Pulsar → Plugins → **Protogen Systems Docking Solutions** → enable, restar
 
 ## Dock camera (full screen)
 
+![The dock camera with guidance, tactical style](Tests/preview-tactical-full.png)
+
 `/dock` (or the cockpit toolbar's **Dock Camera: on / off**) moves the cockpit's first-person view onto your
 connector's face, looking straight out along its axis, with a video-feed look (scanlines, vignette, REC, timestamp)
 and docking guidance on top. You stay in the seat, so you keep flying.
@@ -49,6 +51,8 @@ scope, gauges and next step beside it. `/dock mode cam` goes back to the camera 
 renders the picture the way the PiP does, so it follows the PiP's quality preset (at least 720 px tall).
 
 ## Picture-in-picture dock camera
+
+![The picture-in-picture window, tactical style](Tests/preview-tactical-pip.png)
 
 A small live window of the dock camera (your connector's face, looking out) while you fly from the normal view, with
 the dock camera's guidance on top: crosshair, brackets on the dock, corridor rings and the readout strip. Turn it on
@@ -123,7 +127,6 @@ so nothing extra goes to the server.
 - **The dampener's range** is the PiP's pop-up range (*Up by itself near a dock*, 50 m by default): it works while a
   free connector of yours is that close to a dock, whether or not the dock camera or PiP is up.
 
-
 ## Settings per ship
 
 The settings window's **Settings for** box (bottom left) picks what you are changing:
@@ -152,6 +155,8 @@ a ship that is back on global has its file renamed to `.ini.off`.
 The full-screen dock camera costs nothing extra at any preset: it moves your own view rather than rendering another.
 
 ## Docking Assist on screens
+
+<img src="Tests/preview-dockassist-lcd.png" alt="Docking Assist on an LCD" width="420">
 
 Pick **DOCK - Docking Assist** in any screen's Script list: LCDs, and cockpit, seat and modded screens (the SDX2
 crash couches included). The script id keeps its old `ScriptHud:dock.view` name, so screens already set to it keep working.
