@@ -689,7 +689,6 @@ internal static class DockPip
         // start a dithered fade when it changes: a far feed camera would set them fading each time, a halo on the main view
         var lodding = MyCommon.LoddingSettings;
         bool oldLod0 = lodding != null && lodding.Global.IsUpdateEnabled;
-        bool lumKept = false;
         // the eye adaptation's exposure: two 1x1 textures the scene render swaps each time (the new one first); a feed's
         // render would leave its own (dark scene) exposure as the main view's, which then re-adapts over a few frames, a
         // bright pulse each time a feed renders. The pair goes back in its order after, so the main view's stays first.
@@ -700,7 +699,6 @@ internal static class DockPip
         var exposure1 = exposure0 != null ? exposure[1] : null;
         try
         {
-            lumKept = SaveLuminance();
             MyRender11.ViewportResolution = new Vector2I(w, h);
             MyRender11.m_resolution = new Vector2I(w, h);
             overrides.Flares = false;
@@ -719,7 +717,6 @@ internal static class DockPip
         finally
         {
             Drawing = false;
-            if (lumKept) RestoreLuminance();
             if (exposure0 != null) { exposure[0] = exposure0; exposure[1] = exposure1; }
             MyRender11.ViewportResolution = viewport0;
             MyRender11.m_resolution = resolution0;
@@ -734,28 +731,6 @@ internal static class DockPip
             MyCommon.UpdateFrameConstants();
             MyCommon.m_lastCameraPosition = lastCamera0;
         }
-    }
-
-    /// <summary>
-    /// The eye adaptation's memory (the game's 1x1 average-luminance texture): every scene render updates it, so a feed's
-    /// render (usually darker than the cockpit) would make the next frames of the main view over-exposed, a bright bloom
-    /// round the screens that fades in a few frames, each time a feed renders. It's saved before a feed and put back after.
-    /// </summary>
-    private static IUavTexture lumSaved;
-
-    private static bool SaveLuminance()
-    {
-        var lum = MyLuminanceAverage.m_prevLum;
-        if (lum == null) return false;
-        lumSaved ??= MyManagers.RwTextures.CreateUav("ProtogenDockingSolutions.PrevLum", 1, 1, Format.R32G32_Float);
-        MyRender11.RC.CopyResource(lum, lumSaved);
-        return true;
-    }
-
-    private static void RestoreLuminance()
-    {
-        var lum = MyLuminanceAverage.m_prevLum;
-        if (lum != null && lumSaved != null) MyRender11.RC.CopyResource(lumSaved, lum);
     }
 
     private static void SetCamera(MatrixD view, MatrixD proj, MatrixD projFar, float fov, float near, float far, float farFar, Vector3D position, float offX, float offY, bool smooth)
