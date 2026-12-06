@@ -11,6 +11,8 @@ picture for frame rate.
 
 Client-side only: nothing extra is sent to the server, and other players see nothing.
 
+Found a bug? Report it at https://github.com/DrummDrumm/ProtogenDockingSolutions/issues.
+
 It switches itself off while you're in admin mode or AFK, as some servers' plugin rules require (SDX2's, for one).
 Admin mode means creative tools, any admin-menu toggle, the admin menu being open, or the spectator camera. AFK means
 no key, mouse or controller input for 30 s, and applies in multiplayer only. While it's off:
