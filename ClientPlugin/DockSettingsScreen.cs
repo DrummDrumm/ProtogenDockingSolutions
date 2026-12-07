@@ -391,7 +391,10 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
     private void Slider(string text, float value, float min, float max, Action<float> set, Func<float, string> show)
     {
         Label(text, null);
-        float w = controlW - 0.05f;
+        // room for the widest value text it can show (the ends carry the long ones: "Until out of range", "Never (keep up)"),
+        // taken from the slider, so the value never runs into the next column
+        float textW = Math.Max(TextWidth(show(min)), Math.Max(TextWidth(show(max)), TextWidth(show(value))));
+        float w = controlW - Math.Max(0.05f, textW + 0.012f);
         var sl = new MyGuiControlSlider(new Vector2(controlX, y), min, max, w, value, originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
         sl.Value = value;
         var v = new MyGuiControlLabel(new Vector2(controlX + w + 0.008f, y), text: show(value), textScale: 0.75f, originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER);
@@ -399,6 +402,8 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         Controls.Add(sl); Controls.Add(v);
         y += RowH;
     }
+
+    private static float TextWidth(string text) => new MyGuiControlLabel(text: text, textScale: 0.75f).Size.X;
 
     private void Combo(string text, string tip, IList<string> items, int selected, Action<int> set)
     {
