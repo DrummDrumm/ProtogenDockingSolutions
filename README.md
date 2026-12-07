@@ -337,6 +337,14 @@ the world loads. New entries may be added; `Version` changes only for breaking c
 and steps its screens aside while the full-screen dock camera is up. Other plugins can use it to hand over a theme
 (`/dock theme auto`).
 
+## Changes
+
+**1.3.2**
+- Settings window: each slider makes room for its longest value, so *Until out of range* (Dampener pause after
+  undocking) and *Never (keep up)* (Views off after docking) stay in their own column instead of running into the
+  next one.
+- Removed unused code from the LCD camera feed's drawing. Nothing changes in game.
+
 ## Building
 
 ```
