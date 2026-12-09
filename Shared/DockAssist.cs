@@ -13,10 +13,37 @@ namespace ProtogenDocking;
 ///                  [                 | range gauge  ]                      [ scope | gauges   ]
 ///                  [                 | speed gauge  ]                      [ next step        ]
 ///                  [ next step                      ]
+///
+/// "Sleek" draws the same parts in the same places with a lighter hand: proportional text, hairlines, glass panels,
+/// pill badges, thin gauges with dot markers, and its own cool palette (SleekPalette).
 /// </summary>
 public static class DockAssistRenderer
 {
     private struct Box { public float X, Y, W, H; public Box(float x, float y, float w, float h) { X = x; Y = y; W = w; H = h; } }
+
+    private sealed class Look
+    {
+        public bool Sleek, Mono;
+    }
+
+    private static readonly Look ClassicLook = new Look { Mono = true }, SleekLook = new Look { Sleek = true };
+    /// <summary>The look of the drawing in progress (set for the length of one Draw).</summary>
+    [ThreadStatic] private static Look look;
+    private static Look L => look ?? ClassicLook;
+
+    /// <summary>Sleek's colours: ice white lines, teal for good, amber and coral for warnings, on deep navy.</summary>
+    public static readonly DockTheme SleekPalette = new DockTheme
+    {
+        Main = new HudColor(200, 228, 255),
+        Dim = new HudColor(78, 98, 122),
+        Good = new HudColor(70, 225, 190),
+        Warn = new HudColor(255, 196, 92),
+        Bad = new HudColor(255, 104, 104),
+        Text = new HudColor(236, 244, 255),
+        Background = new HudColor(6, 12, 22),
+        Font = "White",
+        NumberFont = "White",
+    };
 
     private static float K(DockScreen s, float h) => s.Scale > 0 ? s.Scale : h / 360f;
     private static float Px(float v, float k, float min) => Math.Max(min, v * k);
@@ -51,7 +78,18 @@ public static class DockAssistRenderer
         }
     }
 
-    public static void Draw(ICanvas c, DockTheme t, DockReading r, DockScreen s, float w, float h)
+    public static void Draw(ICanvas c, DockTheme t, DockReading r, DockScreen s, float w, float h) => Draw(c, t, r, s, w, h, false);
+
+    /// <summary>sleek = Classic's layout drawn in the Sleek look.</summary>
+    public static void Draw(ICanvas c, DockTheme t, DockReading r, DockScreen s, float w, float h, bool sleek)
+    {
+        var was = look;
+        look = sleek ? SleekLook : ClassicLook;
+        try { DrawParts(c, t, r, s, w, h); }
+        finally { look = was; }
+    }
+
+    private static void DrawParts(ICanvas c, DockTheme t, DockReading r, DockScreen s, float w, float h)
     {
         float k = K(s, h);
         Parts(s, w, h, out var view, out var side, out var header, out var footer, out bool wide);
@@ -103,44 +141,60 @@ public static class DockAssistRenderer
     private static void Header(ICanvas c, DockTheme t, DockReading r, DockScreen s, Box b, float k, string phase, HudColor pc, int level)
     {
         float tp = Px(15, k, 12), sp = Px(11, k, 9);
-        c.Text(s.Title, b.X + 2 * k, b.Y, tp, t.Main, TextAlign.Left, true);
+        c.Text(s.Title, b.X + 2 * k, b.Y, tp, t.Main, TextAlign.Left, L.Mono);
         // the phase badge, top right; blinks when it wants you to act
-        float bp = Px(13, k, 11), bw = c.TextWidth(phase, bp, true) + 16 * k, bh = bp + 6 * k;
+        float bp = Px(13, k, 11), bw = c.TextWidth(phase, bp, L.Mono) + 16 * k, bh = bp + 6 * k;
         float bx = b.X + b.W - bw;
         bool lit = level == 3 || level == 1 || Blink(s);
-        c.Rect(bx, b.Y - 2 * k, bw, bh, pc.WithAlpha(lit ? 0.28f : 0.1f));
-        DockCamRenderer.Brackets(c, bx, b.Y - 2 * k, bw, bh, Math.Max(1, 1.5f * k), pc, k, Math.Min(bw, bh) * 0.35f);
-        c.Text(phase, bx + bw / 2, b.Y + 1 * k, bp, lit ? pc : pc.WithAlpha(0.6f), TextAlign.Center, true);
+        if (L.Sleek)
+        {
+            Pill(c, bx, b.Y - 2 * k, bw, bh, pc.WithAlpha(lit ? 0.26f : 0.1f));
+        }
+        else
+        {
+            c.Rect(bx, b.Y - 2 * k, bw, bh, pc.WithAlpha(lit ? 0.28f : 0.1f));
+            DockCamRenderer.Brackets(c, bx, b.Y - 2 * k, bw, bh, Math.Max(1, 1.5f * k), pc, k, Math.Min(bw, bh) * 0.35f);
+        }
+        c.Text(phase, bx + bw / 2, b.Y + 1 * k, bp, lit ? pc : pc.WithAlpha(0.6f), TextAlign.Center, L.Mono);
         // the pair
         string pair = r == null || r.Mine.Length == 0 ? "NO CONNECTOR ON THIS SHIP"
             : r.HasTarget ? r.Mine.ToUpperInvariant() + "  >  " + r.Target.ToUpperInvariant() + (r.TargetGrid.Length > 0 ? "  (" + r.TargetGrid.ToUpperInvariant() + ")" : "")
             : r.Mine.ToUpperInvariant() + "  >  NO DOCK IN RANGE";
-        c.Text(Fit(c, pair, sp, b.W - 4 * k), b.X + 2 * k, b.Y + tp + 4 * k, sp, t.Text.WithAlpha(0.75f), TextAlign.Left, true);
-        c.Rect(b.X, b.Y + b.H - Math.Max(1, k), b.W, Math.Max(1, k), t.Main.WithAlpha(0.35f));
+        c.Text(Fit(c, pair, sp, b.W - 4 * k), b.X + 2 * k, b.Y + tp + 4 * k, sp, t.Text.WithAlpha(0.75f), TextAlign.Left, L.Mono);
+        if (L.Sleek) Hairline(c, b.X, b.Y + b.H - 1, b.W, t.Main, 0.3f, k);
+        else c.Rect(b.X, b.Y + b.H - Math.Max(1, k), b.W, Math.Max(1, k), t.Main.WithAlpha(0.35f));
     }
 
     private static void Footer(ICanvas c, DockTheme t, DockReading r, Box b, float k, HudColor pc, int level)
     {
-        c.Rect(b.X, b.Y, b.W, b.H, pc.WithAlpha(0.16f));
-        c.Rect(b.X, b.Y, Math.Max(2, 4 * k), b.H, pc);
+        if (L.Sleek)
+        {
+            Glass(c, t, b.X, b.Y, b.W, b.H, k);
+            c.Rect(b.X, b.Y + b.H * 0.2f, Math.Max(2, 2 * k), b.H * 0.6f, pc);
+        }
+        else
+        {
+            c.Rect(b.X, b.Y, b.W, b.H, pc.WithAlpha(0.16f));
+            c.Rect(b.X, b.Y, Math.Max(2, 4 * k), b.H, pc);
+        }
         string eta = "";
         double ttc = DockGuide.TimeToContact(r);
         if (ttc >= 0 && !r.Locked) eta = ttc >= 600 ? "CONTACT > 10 MIN" : "CONTACT " + ttc.ToString(ttc < 10 ? "0.0" : "0", CultureInfo.InvariantCulture) + " S";
-        float ep = Px(11, k, 9), ew = eta.Length > 0 ? c.TextWidth(eta, ep, true) + 10 * k : 0;
+        float ep = Px(11, k, 9), ew = eta.Length > 0 ? c.TextWidth(eta, ep, L.Mono) + 10 * k : 0;
         string advice = DockGuide.Advice(r);
         float ap = Px(18, k, 12), room = b.W - 14 * k - ew;
-        float tw = c.TextWidth(advice, ap, true);
+        float tw = c.TextWidth(advice, ap, L.Mono);
         if (tw > room) ap = Math.Max(8, ap * room / tw);
-        c.Text(advice, b.X + 10 * k, b.Y + (b.H - ap) / 2, ap, level == 3 ? t.Text : pc, TextAlign.Left, true);
-        if (ew > 0) c.Text(eta, b.X + b.W - 6 * k, b.Y + (b.H - ep) / 2, ep, t.Text.WithAlpha(0.8f), TextAlign.Right, true);
+        c.Text(advice, b.X + 10 * k, b.Y + (b.H - ap) / 2, ap, level == 3 ? t.Text : pc, TextAlign.Left, L.Mono);
+        if (ew > 0) c.Text(eta, b.X + b.W - 6 * k, b.Y + (b.H - ep) / 2, ep, t.Text.WithAlpha(0.8f), TextAlign.Right, L.Mono);
     }
 
     // ------------------------------------------------------------------ the drawn view
 
     private static void View(ICanvas c, DockTheme t, DockReading r, DockScreen s, Box v, float k, HudColor pc)
     {
-        if (!s.LiveView) c.Rect(v.X, v.Y, v.W, v.H, HudColor.Black.WithAlpha(0.55f));
-        float lt = Math.Max(1, 1.3f * k);
+        if (!s.LiveView) c.Rect(v.X, v.Y, v.W, v.H, HudColor.Black.WithAlpha(L.Sleek ? 0.35f : 0.55f));
+        float lt = Math.Max(1, (L.Sleek ? 0.9f : 1.3f) * k);
         float cx = v.X + v.W / 2, cy = v.Y + v.H / 2;
 
         // the dock ship's outline and the dock face
@@ -162,18 +216,19 @@ public static class DockAssistRenderer
 
         // your connector's axis
         var cross = r != null && (r.InLockRange || r.Connectable || r.Locked) ? t.Good : t.Main;
-        float gap = 7 * k, arm = 18 * k, th = Math.Max(1, 2 * k);
+        float gap = 7 * k, arm = (L.Sleek ? 14 : 18) * k, th = Math.Max(1, (L.Sleek ? 1 : 2) * k);
         c.Rect(cx - gap - arm, cy - th / 2, arm, th, cross);
         c.Rect(cx + gap, cy - th / 2, arm, th, cross);
         c.Rect(cx - th / 2, cy - gap - arm, th, arm, cross);
         c.Rect(cx - th / 2, cy + gap, th, arm, cross);
+        if (L.Sleek) { float cd = Math.Max(2, 3 * k); c.Shape(HudShape.Circle, cx - cd / 2, cy - cd / 2, cd, cd, cross); }
 
         if (r == null || !r.HasTarget)
         {
             string msg = r == null || r.Mine.Length == 0 ? "NO CONNECTOR" : "SEARCHING FOR A DOCK";
             float mp = Px(14, k, 10);
-            if (Blink(s, 1)) c.Text(msg, cx, cy + arm + gap + 6 * k, mp, t.Warn, TextAlign.Center, true);
-            DockCamRenderer.Brackets(c, v.X, v.Y, v.W, v.H, Math.Max(1, 1.5f * k), t.Main.WithAlpha(0.6f), k, 16 * k);
+            if (Blink(s, 1)) c.Text(msg, cx, cy + arm + gap + 6 * k, mp, t.Warn, TextAlign.Center, L.Mono);
+            ViewFrame(c, t, v, k);
             return;
         }
 
@@ -198,11 +253,11 @@ public static class DockAssistRenderer
         {
             var (tx, ty) = s.Target.Value;
             float bs = (float)Math.Max(16 * k, Math.Min(90 * k, 1400 * k / Math.Max(1, r.Range)));
-            DockCamRenderer.Brackets(c, tx - bs / 2, ty - bs / 2, bs, bs, Math.Max(1, 2 * k), lvl, k);
+            DockCamRenderer.Brackets(c, tx - bs / 2, ty - bs / 2, bs, bs, Math.Max(1, (L.Sleek ? 1 : 2) * k), lvl, k, L.Sleek ? bs * 0.22f : 0);
             if (Math.Abs(tx - cx) + Math.Abs(ty - cy) > 20 * k) Clipped(c, v, cx, cy, tx, ty, Math.Max(1, k), lvl.WithAlpha(0.5f));
             float lp = Px(11, k, 9);
             bool left = tx + bs / 2 + 70 * k > v.X + v.W;
-            c.Text(DockGuide.M(r.Range), left ? tx - bs / 2 - 4 * k : tx + bs / 2 + 4 * k, ty - bs / 2, lp, lvl, left ? TextAlign.Right : TextAlign.Left, true);
+            c.Text(DockGuide.M(r.Range), left ? tx - bs / 2 - 4 * k : tx + bs / 2 + 4 * k, ty - bs / 2, lp, lvl, left ? TextAlign.Right : TextAlign.Left, L.Mono);
         }
         else
         {
@@ -228,7 +283,15 @@ public static class DockAssistRenderer
             }
         }
 
-        DockCamRenderer.Brackets(c, v.X, v.Y, v.W, v.H, Math.Max(1, 1.5f * k), t.Main.WithAlpha(0.6f), k, 16 * k);
+        ViewFrame(c, t, v, k);
+    }
+
+    /// <summary>The view's edge: corner brackets (Classic) or a faint hairline frame with short bright corners (Sleek).</summary>
+    private static void ViewFrame(ICanvas c, DockTheme t, Box v, float k)
+    {
+        if (!L.Sleek) { DockCamRenderer.Brackets(c, v.X, v.Y, v.W, v.H, Math.Max(1, 1.5f * k), t.Main.WithAlpha(0.6f), k, 16 * k); return; }
+        Outline(c, v.X, v.Y, v.W, v.H, 1, t.Main.WithAlpha(0.16f));
+        DockCamRenderer.Brackets(c, v.X, v.Y, v.W, v.H, 1, t.Main.WithAlpha(0.55f), k, 8 * k);
     }
 
     private static (float, float) Dir(DockScreen s, float cx, float cy)
@@ -246,30 +309,32 @@ public static class DockAssistRenderer
     {
         float cx = b.X + b.W / 2, cy = b.Y + b.H / 2, lp = Px(10, k, 9);
         float R = b.W / 2 - lp - 4 * k;
-        c.Rect(b.X, b.Y, b.W, b.H, HudColor.Black.WithAlpha(0.45f));
+        if (L.Sleek) Glass(c, t, b.X, b.Y, b.W, b.H, k);
+        else c.Rect(b.X, b.Y, b.W, b.H, HudColor.Black.WithAlpha(0.45f));
         var align = r == null || !r.HasTarget ? t.Dim : r.Misalign <= DockGuide.LockAngle * 0.5 ? t.Good : r.Misalign <= DockGuide.LockAngle ? t.Warn : t.Bad;
-        // outer ring: how square you face the dock (dashes go out as it gets worse)
-        int dashes = 36, litDashes = r == null || !r.HasTarget ? 0 : (int)Math.Round(dashes * Math.Max(0, 1 - r.Misalign / 90));
+        // outer ring: how square you face the dock (dashes go out as it gets worse; Sleek: a thin arc that shrinks)
+        int dashes = L.Sleek ? 72 : 36, litDashes = r == null || !r.HasTarget ? 0 : (int)Math.Round(dashes * Math.Max(0, 1 - r.Misalign / 90));
         for (int i = 0; i < dashes; i++)
         {
             double a = -Math.PI / 2 + i * 2 * Math.PI / dashes;
-            float dl = (float)(2 * Math.PI * R / dashes * 0.6), dw = Math.Max(2, 3 * k);
-            c.Rect(cx + (float)Math.Cos(a) * R - dl / 2, cy + (float)Math.Sin(a) * R - dw / 2, dl, dw, i < litDashes ? align : t.Dim.WithAlpha(0.35f), (float)(a + Math.PI / 2));
+            float dl = (float)(2 * Math.PI * R / dashes * (L.Sleek ? 1.05 : 0.6)), dw = L.Sleek ? Math.Max(1.5f, 2 * k) : Math.Max(2, 3 * k);
+            c.Rect(cx + (float)Math.Cos(a) * R - dl / 2, cy + (float)Math.Sin(a) * R - dw / 2, dl, dw, i < litDashes ? align : t.Dim.WithAlpha(L.Sleek ? 0.25f : 0.35f), (float)(a + Math.PI / 2));
         }
         foreach (double m in new[] { 0.5, 2.0 })
-            Dashes(c, cx, cy, Map(m, R), 28, Math.Max(1, 1.5f * k), 0.35f, t.Dim.WithAlpha(0.7f));
+            if (L.Sleek) StyleKit.Ring(c, cx, cy, Map(m, R), 1, t.Dim.WithAlpha(0.5f));
+            else Dashes(c, cx, cy, Map(m, R), 28, Math.Max(1, 1.5f * k), 0.35f, t.Dim.WithAlpha(0.7f));
         float lz = Map(DockGuide.LockDistance, R);
         c.Shape(HudShape.Circle, cx - lz, cy - lz, 2 * lz, 2 * lz, t.Good.WithAlpha(0.18f));
-        float th = Math.Max(1, k);
+        float th = L.Sleek ? 1 : Math.Max(1, k);
         c.Rect(cx - R, cy - th / 2, 2 * R, th, t.Dim.WithAlpha(0.45f));
         c.Rect(cx - th / 2, cy - R, th, 2 * R, t.Dim.WithAlpha(0.45f));
-        c.Text("OFFSET", b.X + 3 * k, b.Y + 2 * k, lp, t.Main.WithAlpha(0.85f), TextAlign.Left, true);
-        if (r == null || !r.HasTarget) { c.Text("--", cx, cy + R * 0.35f, lp, t.Dim, TextAlign.Center, true); return; }
+        c.Text("OFFSET", b.X + 3 * k, b.Y + 2 * k, lp, t.Main.WithAlpha(0.85f), TextAlign.Left, L.Mono);
+        if (r == null || !r.HasTarget) { c.Text("--", cx, cy + R * 0.35f, lp, t.Dim, TextAlign.Center, L.Mono); return; }
 
         double side = Math.Sqrt(r.OffRight * r.OffRight + r.OffUp * r.OffUp);
-        c.Text(side < 0.1 ? "ON AXIS" : DockGuide.M(side), b.X + b.W - 3 * k, b.Y + 2 * k, lp, side < 0.4 ? t.Good : t.Text, TextAlign.Right, true);
+        c.Text(side < 0.1 ? "ON AXIS" : DockGuide.M(side), b.X + b.W - 3 * k, b.Y + 2 * k, lp, side < 0.4 ? t.Good : t.Text, TextAlign.Right, L.Mono);
         c.Text("ALIGN " + r.Misalign.ToString("0.0", CultureInfo.InvariantCulture) + "°" + (s.Roll >= 0 ? "  ROLL " + s.Roll.ToString("0", CultureInfo.InvariantCulture) + "°" : ""),
-               cx, b.Y + b.H - lp - 2 * k, lp, s.Roll >= 8 && r.Misalign < 22 ? t.Warn : align, TextAlign.Center, true);
+               cx, b.Y + b.H - lp - 2 * k, lp, s.Roll >= 8 && r.Misalign < 22 ? t.Warn : align, TextAlign.Center, L.Mono);
 
         var (px, py) = Spot(r.OffRight, r.OffUp, cx, cy, R);
         // where the dock will be in 3 s: it moves against your drift
@@ -321,9 +386,9 @@ public static class DockAssistRenderer
     private static Box GaugeFrame(ICanvas c, DockTheme t, Box b, float k, string label, string value, HudColor vc)
     {
         float lp = Px(10, k, 9), vp = Px(14, k, 12);
-        c.Text(label, b.X, b.Y + (vp - lp), lp, t.Main.WithAlpha(0.85f), TextAlign.Left, true);
-        c.Text(value, b.X + b.W, b.Y, vp, vc, TextAlign.Right, true);
-        float by = b.Y + vp + 4 * k, bh = Math.Max(4, Math.Min(12 * k, b.Y + b.H - by - 4 * k));
+        c.Text(label, b.X, b.Y + (vp - lp), lp, t.Main.WithAlpha(0.85f), TextAlign.Left, L.Mono);
+        c.Text(value, b.X + b.W, b.Y, vp, vc, TextAlign.Right, L.Mono);
+        float by = b.Y + vp + 4 * k, bh = Math.Max(L.Sleek ? 3 : 4, Math.Min((L.Sleek ? 5 : 12) * k, b.Y + b.H - by - 4 * k));
         var bar = new Box(b.X, by, b.W, bh);
         c.Rect(bar.X, bar.Y, bar.W, bar.H, t.Dim.WithAlpha(0.25f));
         return bar;
@@ -344,9 +409,8 @@ public static class DockAssistRenderer
         if (!has) return;
         float f = Math.Min(1, RangeAt(r.Range));
         var col = r.Range < 5 ? t.Good : t.Main;
-        c.Rect(bar.X, bar.Y + bar.H * 0.25f, bar.W * f, bar.H * 0.5f, col.WithAlpha(0.75f));
-        float mx = bar.X + bar.W * f, sz = Math.Max(6, 9 * k);
-        c.Shape(HudShape.Triangle, mx - sz / 2, bar.Y + bar.H, sz, sz, col);
+        c.Rect(bar.X, bar.Y + (L.Sleek ? 0 : bar.H * 0.25f), bar.W * f, L.Sleek ? bar.H : bar.H * 0.5f, col.WithAlpha(0.75f));
+        Marker(c, bar, bar.X + bar.W * f, k, col);
     }
 
     /// <summary>Closing speed against the comfortable one for this range: green up to it, amber, then red.</summary>
@@ -364,12 +428,60 @@ public static class DockAssistRenderer
         c.Rect(bar.X + bar.W * g, bar.Y, bar.W * (a - g), bar.H, t.Warn.WithAlpha(0.3f));
         c.Rect(bar.X + bar.W * a, bar.Y, bar.W * (1 - a), bar.H, t.Bad.WithAlpha(0.3f));
         float f = (float)Math.Max(0, Math.Min(1, r.Closing / top));
-        c.Rect(bar.X, bar.Y + bar.H * 0.25f, bar.W * f, bar.H * 0.5f, vc);
-        float mx = bar.X + bar.W * f, sz = Math.Max(6, 9 * k);
-        c.Shape(HudShape.Triangle, mx - sz / 2, bar.Y + bar.H, sz, sz, vc);
+        c.Rect(bar.X, bar.Y + (L.Sleek ? 0 : bar.H * 0.25f), bar.W * f, L.Sleek ? bar.H : bar.H * 0.5f, vc);
+        Marker(c, bar, bar.X + bar.W * f, k, vc);
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /// <summary>Where a gauge is now: a triangle under the bar (Classic) or a dot on it with a dark rim (Sleek).</summary>
+    private static void Marker(ICanvas c, Box bar, float mx, float k, HudColor col)
+    {
+        if (!L.Sleek)
+        {
+            float sz = Math.Max(6, 9 * k);
+            c.Shape(HudShape.Triangle, mx - sz / 2, bar.Y + bar.H, sz, sz, col);
+            return;
+        }
+        float d = Math.Max(6, bar.H + 5 * k), rim = d + Math.Max(2, 2 * k), my = bar.Y + bar.H / 2;
+        c.Shape(HudShape.Circle, mx - rim / 2, my - rim / 2, rim, rim, HudColor.Black.WithAlpha(0.8f));
+        c.Shape(HudShape.Circle, mx - d / 2, my - d / 2, d, d, col);
+    }
+
+    /// <summary>A glass panel: a dark see-through fill, a faint frame and a soft highlight along the top.</summary>
+    private static void Glass(ICanvas c, DockTheme t, float x, float y, float w, float h, float k)
+    {
+        c.Rect(x, y, w, h, t.Background.WithAlpha(0.55f));
+        StyleKit.Fade(c, x, y, w, Math.Min(h, 24 * k), t.Main, 0.06f, 0f, 6);
+        Outline(c, x, y, w, h, 1, t.Main.WithAlpha(0.14f));
+    }
+
+    /// <summary>A rounded bar: a rectangle with half-circle ends.</summary>
+    private static void Pill(ICanvas c, float x, float y, float w, float h, HudColor col)
+    {
+        if (w <= h) { c.Shape(HudShape.Circle, x, y, h, h, col); return; }
+        c.Rect(x + h / 2, y, w - h, h, col);
+        c.Shape(HudShape.Circle, x, y, h, h, col);
+        c.Shape(HudShape.Circle, x + w - h, y, h, h, col);
+    }
+
+    private static void Outline(ICanvas c, float x, float y, float w, float h, float th, HudColor col)
+    {
+        c.Rect(x, y, w, th, col); c.Rect(x, y + h - th, w, th, col);
+        c.Rect(x, y, th, h, col); c.Rect(x + w - th, y, th, h, col);
+    }
+
+    /// <summary>A one-pixel line that fades out towards both ends.</summary>
+    private static void Hairline(ICanvas c, float x, float y, float w, HudColor col, float a, float k)
+    {
+        int n = 12;
+        float sw = w / n;
+        for (int i = 0; i < n; i++)
+        {
+            float m = 1 - Math.Abs((i + 0.5f) / n * 2 - 1);
+            c.Rect(x + i * sw, y, sw + 0.5f, 1, col.WithAlpha(a * Math.Min(1, m * 2.2f)));
+        }
+    }
 
     private static bool Inside(Box b, float x, float y) => x >= b.X && x <= b.X + b.W && y >= b.Y && y <= b.Y + b.H;
 
@@ -393,8 +505,8 @@ public static class DockAssistRenderer
 
     private static string Fit(ICanvas c, string text, float px, float width)
     {
-        if (c.TextWidth(text, px, true) <= width) return text;
-        while (text.Length > 4 && c.TextWidth(text + "...", px, true) > width) text = text.Substring(0, text.Length - 1);
+        if (c.TextWidth(text, px, L.Mono) <= width) return text;
+        while (text.Length > 4 && c.TextWidth(text + "...", px, L.Mono) > width) text = text.Substring(0, text.Length - 1);
         return text + "...";
     }
 }

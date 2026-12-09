@@ -26,6 +26,13 @@ public sealed class DockReading
     public double DriftRight, DriftUp;
     /// <summary>Degrees off face-to-face (0 = the two connectors face each other square).</summary>
     public double Misalign;
+    /// <summary>
+    /// The turn that squares you up, split in the dock camera's view (degrees): Yaw + = turn right, Pitch + = turn up.
+    /// Yaw first, then pitch: Yaw can pass 90 degrees when the dock faces away, Pitch stays within 90.
+    /// </summary>
+    public double Yaw, Pitch;
+    /// <summary>Which way to turn on screen (unit, x right, y up); zero when already square.</summary>
+    public double TurnRight, TurnUp;
     /// <summary>The closing speed that's comfortable at this range (m/s).</summary>
     public double Safe;
     /// <summary>0 fine, 1 a bit fast, 2 too fast.</summary>
@@ -202,6 +209,13 @@ public static class DockGuide
         r.DriftUp = V3.Dot(relVel, me.Up);
         double cos = Math.Max(-1, Math.Min(1, V3.Dot(Unit(me.Fwd), Unit(targetAxis * -1))));
         r.Misalign = Math.Acos(cos) * 180 / Math.PI;
+        // the way your connector has to point: straight into the dock's face
+        var goal = Unit(targetAxis * -1);
+        double gx = V3.Dot(goal, Unit(me.Right)), gy = V3.Dot(goal, Unit(me.Up)), gz = V3.Dot(goal, Unit(me.Fwd));
+        r.Yaw = Math.Atan2(gx, gz) * 180 / Math.PI;
+        r.Pitch = Math.Atan2(gy, Math.Sqrt(gx * gx + gz * gz)) * 180 / Math.PI;
+        double gl = Math.Sqrt(gx * gx + gy * gy);
+        if (gl > 1e-9) { r.TurnRight = gx / gl; r.TurnUp = gy / gl; }
         r.Safe = SafeSpeed(r.Range);
         r.SpeedLevel = r.Closing <= r.Safe ? 0 : r.Closing <= r.Safe * RedFactor ? 1 : 2;
         r.InLockRange = r.Range <= LockDistance && r.Misalign <= LockAngle;
@@ -220,9 +234,9 @@ public static class DockGuide
         if (r.Ahead < 0) return "TARGET BEHIND - BACK OFF";
         double side = Math.Sqrt(r.OffRight * r.OffRight + r.OffUp * r.OffUp);
         // turn first while far out, then slide sideways onto the axis, then come straight in
-        if (r.Misalign > 10 && r.Range > 15) return "TURN TO FACE";
+        if (r.Misalign > 10 && r.Range > 15) return "TURN " + Turn(r);
         if (side > Math.Max(0.4, Math.Min(3, r.Range * 0.05))) return "SLIDE " + Slide(r);
-        if (r.Misalign > LockAngle * 0.5) return "SQUARE UP";
+        if (r.Misalign > LockAngle * 0.5) return "SQUARE UP - " + Turn(r);
         if (r.SpeedLevel == 1) return "EASE OFF";
         return r.Closing < 0.05 ? "COME IN" : "ON APPROACH";
     }
@@ -254,6 +268,15 @@ public static class DockGuide
         var parts = new List<string>();
         if (Math.Abs(r.OffRight) >= 0.1) parts.Add((r.OffRight > 0 ? "RIGHT " : "LEFT ") + M(Math.Abs(r.OffRight)));
         if (Math.Abs(r.OffUp) >= 0.1) parts.Add((r.OffUp > 0 ? "UP " : "DOWN ") + M(Math.Abs(r.OffUp)));
+        return parts.Count == 0 ? "-" : string.Join(", ", parts);
+    }
+
+    /// <summary>Which way to turn to face the dock square, e.g. "RIGHT 12°, UP 3.5°" (the dock camera's right and up).</summary>
+    public static string Turn(DockReading r)
+    {
+        var parts = new List<string>();
+        if (Math.Abs(r.Yaw) >= 0.5) parts.Add((r.Yaw > 0 ? "RIGHT " : "LEFT ") + StyleKit.Deg(Math.Abs(r.Yaw)));
+        if (Math.Abs(r.Pitch) >= 0.5) parts.Add((r.Pitch > 0 ? "UP " : "DOWN ") + StyleKit.Deg(Math.Abs(r.Pitch)));
         return parts.Count == 0 ? "-" : string.Join(", ", parts);
     }
 
@@ -324,6 +347,9 @@ public static class DockCamRenderer
                 c.Text(DockGuide.M(r.Range), ex, ey + 18 * k, 14 * k, lvl, TextAlign.Center, true);
             }
         }
+
+        // which way to turn to face the dock square
+        TurnCue.Draw(c, t, r, cx, cy, Math.Min(w, h) * 0.3f, k);
 
         Strip(c, t, r, s, w, h, k);
     }

@@ -13,7 +13,7 @@ and an LCD, and the Echo (or a station of yours) with a free `sdx_connectorDocki
 
 - [ ] `/dock on` in the skiff: the view moves to your connector's face, looking out. The REC / DOCK CAM frame, crosshair, brackets on the dock, corridor rings and bottom strip show, and a notification names the pair.
 - [ ] WASD, Space/C and the mouse still fly the ship. The view is upright to the seat and doesn't sway.
-- [ ] **Figures:** RANGE falls, CLOSING turns amber then red above SAFE, OFFSET reaches ON AXIS on the crosshair, and the advice line moves from TURN TO FACE through SLIDE ... to READY - LOCK.
+- [ ] **Figures:** RANGE falls, CLOSING turns amber then red above SAFE, OFFSET reaches ON AXIS on the crosshair, and the advice line moves from TURN LEFT/RIGHT/UP/DOWN through SLIDE ... to READY - LOCK.
 - [ ] **Lock** (P): LOCKED shows, then the view returns to the cockpit after about 2.5 s.
 - [ ] **V:** goes to the normal chase view ("Dock camera paused"). V again: back on the dock camera. `/dock off` or leaving the seat: the normal view.
 - [ ] `/dock next` swaps to the other connector. `/dock target` (with two docks in range) swaps the dock.

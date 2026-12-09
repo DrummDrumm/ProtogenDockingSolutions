@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using ProtogenDocking.Hud;
+using Sandbox.Graphics;
+using VRage;
+using VRageMath;
+
+namespace ProtogenDocking;
+
+/// <summary>
+/// Docking's side of the shared HUD areas (HudAreasApi, "PROTOHUD"): tells the other Protogen Systems plugins where the
+/// PiP window and the full-screen dock camera sit, and draws their panels as labelled outlines where you place the PiP
+/// (the PiP editor) and in the settings window's screen sketch, so you can keep them apart.
+/// </summary>
+internal static class DockHudAreas
+{
+    public const string Owner = "Docking Solutions";
+    private static HudAreasApi api;
+    private static readonly List<MyTuple<string, Vector4, bool>> mine = new List<MyTuple<string, Vector4, bool>>();
+
+    /// <summary>The other plugins' areas, read at most every quarter second (their callbacks aren't free).</summary>
+    private static List<MyTuple<string, string, Vector4, bool, string, bool>> others = new List<MyTuple<string, string, Vector4, bool, string, bool>>();
+    private static int othersAt;
+
+    /// <summary>Once, in the plugin's Init: the table lives in the AppDomain, so it works in the main menu too.</summary>
+    public static void Load()
+    {
+        try
+        {
+            if (api != null) return;
+            api = new HudAreasApi(Owner, None, "Docking settings (Ctrl+Alt+D): PiP > Move / resize with the mouse", Mine);
+            HudAreasVanilla.Load();
+            api.Load();
+        }
+        catch (Exception e) { api = null; Plugin.Log.Write("HUD areas failed to start: " + e.Message); }
+    }
+
+    public static void Unload()
+    {
+        try { api?.Unload(); } catch { }
+        api = null;
+        others.Clear();
+    }
+
+    /// <summary>Docking's areas now: the PiP window (shown or set up). The full-screen dock camera isn't reported: it covers everything anyway.</summary>
+    private static readonly List<MyTuple<string, Vector4, bool>> none = new List<MyTuple<string, Vector4, bool>>();
+    /// <summary>Docking has nothing on the HUD all the time: the PiP is temporary.</summary>
+    private static List<MyTuple<string, Vector4, bool>> None() => none;
+
+    /// <summary>Docking's temporary areas: the PiP window, always at its set place, visible only while it's up.</summary>
+    private static List<MyTuple<string, Vector4, bool>> Mine()
+    {
+        mine.Clear();
+        try
+        {
+            var full = MyGuiManager.GetFullscreenRectangle();
+            if (full.Width <= 0 || full.Height <= 0) return mine;
+            bool fullScreen = DockCam.Showing || DockPip.FullAssist;
+            var (x, y, w, h) = DockPipLayout.Rect(DockConfig.Current, full.Width, full.Height);
+            bool pipUp = !fullScreen && DockPip.Shown.Width > 0;
+            mine.Add(MyTuple.Create("PiP window", new Vector4(x / full.Width, y / full.Height, w / full.Width, h / full.Height), pipUp));
+        }
+        catch { }
+        return mine;
+    }
+
+    public static List<MyTuple<string, string, Vector4, bool, string, bool>> Others()
+    {
+        if (api == null) { others.Clear(); return others; }
+        int now = Environment.TickCount;
+        if (unchecked(now - othersAt) >= 250 || othersAt == 0)
+        {
+            othersAt = now;
+            try { others = api.Others(); } catch { others = new List<MyTuple<string, string, Vector4, bool, string, bool>>(); }
+        }
+        return others;
+    }
+
+    public static bool Linked => api != null;
+
+    private static readonly HudColor Blue = new HudColor(110, 175, 255);
+    private static readonly HudColor Grey = new HudColor(165, 165, 165);
+
+    /// <summary>
+    /// The other plugins' panels as outlines on a picture of the screen at (x, y), w x h pixels: bright with "Owner: name"
+    /// while they're drawn, faint while they're set up but hidden.
+    /// </summary>
+    public static void DrawOthers(ICanvas c, float x, float y, float w, float h, float textPx, List<RectangleF> taken = null)
+    {
+        // labels already placed (and any the caller keeps clear): a label that would land on one tries its box's bottom
+        // left instead, and is left out if that's taken too (the outline still shows)
+        var placed = labels;
+        placed.Clear();
+        if (taken != null) placed.AddRange(taken);
+        foreach (var a in Others())
+        {
+            var r = a.Item3;
+            if (!(r.Z > 0 && r.W > 0) || r.Z * r.W > 0.9f) continue; // full-screen views cover everything anyway
+            float rx = x + r.X * w, ry = y + r.Y * h, rw = r.Z * w, rh = r.W * h;
+            bool game = a.Item1 == HudAreasVanilla.Owner, temp = a.Item6;
+            var hue = game ? Grey : Blue;
+            // shown / hidden alphas (of 255): outline, text, fill. Hidden ones stay readable from the main menu.
+            bool on = a.Item4;
+            float lineA = game ? (on ? 190 : 130) : (on ? 220 : 150), textA = game ? (on ? 230 : 175) : (on ? 240 : 185),
+                fillA = game ? (on ? 40 : 20) : (on ? 45 : 22);
+            var col = hue.WithAlpha(lineA / 255f);
+            float th = on ? 2 : 1;
+            if (temp) Dashed(c, rx, ry, rw, rh, th, 6, col);
+            else
+            {
+                c.Rect(rx, ry, rw, rh, hue.WithAlpha(fillA / 255f));
+                Outline(c, rx, ry, rw, rh, th, col);
+            }
+            string label = (game ? "Game" : a.Item1) + ": " + a.Item2 + (on ? "" : " (hidden)");
+            float lw = Math.Min(rw - 4, c.TextWidth(label, textPx, false) + 8), lh = textPx + 4;
+            if (lw < 20 || rh < lh + 4) continue;
+            var at = new RectangleF(rx + 2, ry + 2, lw, lh);
+            if (Clashes(placed, at))
+            {
+                at = new RectangleF(rx + 2, ry + rh - lh - 2, lw, lh);
+                if (Clashes(placed, at)) continue;
+            }
+            placed.Add(at);
+            c.Rect(at.X, at.Y, at.Width, at.Height, new HudColor(0, 0, 0, 170));
+            c.Text(Fit(c, label, textPx, lw - 8), at.X + 4, at.Y + 2, textPx, hue.WithAlpha(textA / 255f), TextAlign.Left, false);
+        }
+    }
+
+    private static readonly List<RectangleF> labels = new List<RectangleF>();
+
+    private static bool Clashes(List<RectangleF> placed, RectangleF r)
+    {
+        foreach (var p in placed)
+            if (r.X < p.X + p.Width && p.X < r.X + r.Width && r.Y < p.Y + p.Height && p.Y < r.Y + r.Height) return true;
+        return false;
+    }
+
+    public static void Outline(ICanvas c, float x, float y, float w, float h, float th, HudColor col)
+    {
+        c.Rect(x, y, w, th, col); c.Rect(x, y + h - th, w, th, col);
+        c.Rect(x, y, th, h, col); c.Rect(x + w - th, y, th, h, col);
+    }
+
+    /// <summary>A dashed outline (dash and gap both <paramref name="dash"/> px): temporary panels.</summary>
+    public static void Dashed(ICanvas c, float x, float y, float w, float h, float th, float dash, HudColor col)
+    {
+        for (float i = 0; i < w; i += dash * 2)
+        {
+            float d = Math.Min(dash, w - i);
+            c.Rect(x + i, y, d, th, col); c.Rect(x + i, y + h - th, d, th, col);
+        }
+        for (float i = 0; i < h; i += dash * 2)
+        {
+            float d = Math.Min(dash, h - i);
+            c.Rect(x, y + i, th, d, col); c.Rect(x + w - th, y + i, th, d, col);
+        }
+    }
+
+    private static string Fit(ICanvas c, string text, float px, float width)
+    {
+        if (c.TextWidth(text, px, false) <= width) return text;
+        while (text.Length > 3 && c.TextWidth(text + "...", px, false) > width) text = text.Substring(0, text.Length - 1);
+        return text + "...";
+    }
+}

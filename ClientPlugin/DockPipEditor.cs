@@ -14,7 +14,7 @@ namespace ProtogenDocking;
 /// <summary>
 /// Moves and resizes the PiP window with the mouse: drag it anywhere (it anchors to the nearest corner), mouse wheel =
 /// size, Shift + wheel = shape, right click = next corner, R = back to the default. The window shows live while you
-/// edit; Save keeps it, Esc or Cancel puts it back.
+/// edit; Save keeps it, Esc or Cancel puts it back. The other Protogen Systems plugins' HUD panels show as blue outlines.
 /// </summary>
 public sealed class DockPipEditor : MyGuiScreenBase
 {
@@ -121,6 +121,8 @@ public sealed class DockPipEditor : MyGuiScreenBase
             var theme = DockConfig.Theme;
             sprites.Clear();
             var c = canvas.Begin(sprites, Vector2.Zero, null, theme);
+            // the other plugins' HUD panels, so the PiP can go where it covers none of them
+            DockHudAreas.DrawOthers(c, 0, 0, full.Width, full.Height, 15);
             // outline and resize handle over the live window
             var r = new RectangleF(x, y, w, h);
             var hr = HandleRect(r);
@@ -129,9 +131,17 @@ public sealed class DockPipEditor : MyGuiScreenBase
             c.Rect(x - 3, y - 3, 2, h + 6, warn); c.Rect(x + w + 1, y - 3, 2, h + 6, warn);
             c.Rect(hr.X, hr.Y, hr.Width, hr.Height, warn);
             string info = DockPipLayout.CornerName(edit.PipCorner).ToUpperInvariant() + "   " + edit.PipSize.ToString("0.#") + "% TALL   " + DockPipLayout.AspectText(edit.PipAspect);
-            c.Rect(full.Width / 2 - 360, 24, 720, 62, new HudColor(0, 0, 0, 170));
-            c.Text("DOCK PIP: drag to move, drag the corner square or wheel to size, Shift + wheel = shape, right click = corner, R = reset", full.Width / 2, 32, 17, theme.Text, TextAlign.Center, false);
-            c.Text(info + "   -   Enter saves, Esc cancels", full.Width / 2, 58, 17, theme.Main, TextAlign.Center, true);
+            // the hint: on a solid panel in the middle of the half of the screen the PiP isn't in, clear of the ship HUD at
+            // the top and the toolbar at the bottom
+            const string help = "DOCK PIP: drag to move, drag the corner square or wheel to size, Shift + wheel = shape, right click = corner, R = reset";
+            string keys = info + "   -   Enter saves, Esc cancels";
+            float px = 19, bw = Math.Max(c.TextWidth(help, px, false), c.TextWidth(keys, px, true)) + 40, bh = px * 2 + 34;
+            float by = (y + h / 2 < full.Height / 2f ? full.Height * 0.70f : full.Height * 0.30f) - bh / 2;
+            float bx = full.Width / 2f - bw / 2;
+            c.Rect(bx, by, bw, bh, new HudColor(0, 0, 0, 235));
+            c.Rect(bx, by, bw, 2, warn);
+            c.Text(help, full.Width / 2f, by + 12, px, theme.Text, TextAlign.Center, false);
+            c.Text(keys, full.Width / 2f, by + 22 + px, px, theme.Main, TextAlign.Center, true);
             HudSprites.Draw(sprites, new Vector2(full.Left, full.Top));
         }
         catch (Exception e) { Plugin.Log.Throttled("PiP editor draw failed: " + e.Message); }

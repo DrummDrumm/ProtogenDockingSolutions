@@ -21,6 +21,7 @@ public class Plugin : IPlugin
         }
         catch (Exception e) { Log.Write("patching failed, the Docking Assist LCD script and overlay won't load: " + e); }
         DockPip.Init();
+        DockHudAreas.Load();
     }
 
     public void Update()
@@ -54,6 +55,7 @@ public class Plugin : IPlugin
     {
         try { harmony?.UnpatchAll("ProtogenDockingSolutions"); } catch { }
         DockPip.Dispose();
+        DockHudAreas.Unload();
     }
 
     internal static class Log

@@ -24,7 +24,16 @@ internal static partial class Program
 
         // turned 90° away, far out
         var turned = DockGuide.Read(me, new V3(0, 0, 60), new V3(1, 0, 0), new V3(0, 0, 0));
-        Check(Math.Abs(turned.Misalign - 90) < 1e-6 && DockGuide.Advice(turned) == "TURN TO FACE", "dock: 90° off far out says TURN TO FACE");
+        Check(Math.Abs(turned.Misalign - 90) < 1e-6 && DockGuide.Advice(turned) == "TURN LEFT 90°", "dock: 90° off far out says which way to turn (" + DockGuide.Advice(turned) + ")");
+
+        // pitch and yaw: the dock wants you 8° right and 3° up (in the dock camera's view)
+        double y8 = 8 * Math.PI / 180, p3 = 3 * Math.PI / 180;
+        var goal = new V3(Math.Cos(p3) * Math.Sin(y8), Math.Sin(p3), Math.Cos(p3) * Math.Cos(y8));
+        var tilted = DockGuide.Read(me, new V3(0, 0, 60), goal * -1, new V3(0, 0, 0));
+        Check(Math.Abs(tilted.Yaw - 8) < 1e-6 && Math.Abs(tilted.Pitch - 3) < 1e-6, "dock: yaw 8° right, pitch 3° up (" + tilted.Yaw.ToString("0.00") + ", " + tilted.Pitch.ToString("0.00") + ")");
+        Check(tilted.TurnRight > 0.9 && tilted.TurnUp > 0.3 && DockGuide.Turn(tilted) == "RIGHT 8.0°, UP 3.0°", "dock: turn cue points right and up (" + DockGuide.Turn(tilted) + ")");
+        var down = DockGuide.Read(me, new V3(0, 0, 60), new V3(0, Math.Sin(0.4), -Math.Cos(0.4)), new V3(0, 0, 0));
+        Check(down.Pitch < -22 && Math.Abs(down.Yaw) < 1e-6 && DockGuide.Advice(down) == "TURN DOWN 23°", "dock: dock tipped up means turn down (" + DockGuide.Advice(down) + ")");
 
         // the game's lock test: within 0.59 m and 45°
         var close = DockGuide.Read(me, new V3(0.1, 0, 0.4), new V3(Math.Sin(0.5), 0, -Math.Cos(0.5)), new V3(0, 0, 0.2));

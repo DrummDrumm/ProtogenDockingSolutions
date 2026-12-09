@@ -38,8 +38,12 @@ and docking guidance on top. You stay in the seat, so you keep flying.
 
 - **On screen:** the crosshair is your connector's axis. Brackets mark the dock (an arrow at the screen edge when it's
   out of view), and rings mark its approach corridor. The strip along the bottom gives range, closing speed against
-  a safe speed for that range, offset, drift and alignment. The line above it says what to do next: TURN TO FACE,
+  a safe speed for that range, offset, drift and alignment. The line above it says what to do next: TURN LEFT 12°,
   SLIDE RIGHT 1.2 M, SLOW DOWN, READY - LOCK, LOCKED.
+- **Turn cue:** a diamond by the crosshair shows which way to turn to face the dock square, with the turn beside it
+  (for example RIGHT 12°, UP 3.5°: yaw and pitch, as the dock camera sees them). Turn towards the diamond and it slides
+  into the crosshair; it rides the rim with an arrow when you're 45° or more off, and goes away once you're square.
+  Every Docking Assist style shows it too.
 - **Lock range** uses the game's own test: connection points within 0.59 m and faces within 45° of square.
 - **Third person** (V, or the controller's camera button) pauses it and brings back the normal chase view. Go back to
   first person and the dock camera returns.
@@ -65,7 +69,7 @@ within*), and goes once you're connected or out of range; it comes back by itsel
 - **Adjustable:** `/dock pip mouse` (or `/dock pip edit`, or the toolbar's **Dock PiP: move / resize with the mouse**) opens an editor over
   the live window. Drag it anywhere (it anchors to the nearest screen corner), drag the corner square or use the mouse
   wheel to size it, Shift + wheel to change its shape, right click for the next corner, R to reset. Enter saves, Esc
-  cancels. The toolbar also has **Dock PiP: next corner**, and `/dock pip size`, `corner`,
+  cancels. The other Protogen Systems plugins' HUD panels (blue) and the game's HUD (grey) show as labelled outlines while you place it. The toolbar also has **Dock PiP: next corner**, and `/dock pip size`, `corner`,
   `pos`, `aspect` and `overlay` set it exactly.
 - **Two modes:** `/dock pip mode cam | assist` (or the toolbar's **Dock PiP: dock camera / Docking Assist**). `cam`
   is the dock camera picture with its guidance; `assist` is the Docking Assist screen (scope, range and closing-speed
@@ -208,7 +212,7 @@ Pick by hand with **Dock: next connector of yours** and **Dock: next dock to aim
 | `/dock view` | first / third person (as V) |
 | `/dock offset <forward> [<up> <right>]` | moves the dock camera's spot for the connector in use (metres), saved per connector; `/dock reset` puts it back on the face |
 | `/dock mode cam \| assist \| next` | the full-screen dock camera shows the camera view, or the Docking Assist with the live picture |
-| `/dock style holo \| tactical \| bracket \| glass \| radial \| classic \| next` | the Docking Assist's look: **Holo Line** (default; cyan, thin lines, slim side rail), **Tactical Phosphor** (green, boxed readouts and segmented bar gauges on a left rail), **Vector Bracket** (amber, cut-corner panels along the bottom, octagon scope), **Glass** (the picture fills every screen, readouts on dark see-through cards, mint accents), **Radial HUD** (a ring reticle over the full-screen picture: range fills the left arc, closing speed the right one, roll marker on top, offset dot inside) or **Classic** (the original layout). Each has a full-screen layout (big live picture) and a PiP/LCD layout (picture full-bleed, readouts over it). Toolbar: **Docking Assist: next style** |
+| `/dock style holo \| tactical \| bracket \| glass \| radial \| classic \| sleek \| next` | the Docking Assist's look: **Holo Line** (default; cyan, thin lines, slim side rail), **Tactical Phosphor** (green, boxed readouts and segmented bar gauges on a left rail), **Vector Bracket** (amber, cut-corner panels along the bottom, octagon scope), **Glass** (the picture fills every screen, readouts on dark see-through cards, mint accents), **Radial HUD** (a ring reticle over the full-screen picture: range fills the left arc, closing speed the right one, roll marker on top, offset dot inside) **Classic** (the original layout) or **Sleek** (Classic's layout with a lighter hand: thin lines, proportional lettering, glass panels, pill badge, slim gauges with dot markers, ice white and teal). Each has a full-screen layout (big live picture) and a PiP/LCD layout (picture full-bleed, readouts over it). Toolbar: **Docking Assist: next style** |
 | `/dock style full \| pip \| lcd <style> \| next \| same` | a look for one place only: the full-screen dock camera, the PiP or the LCDs; `same` makes it follow the main style again. `/dock style` on its own lists the main style and any place that has its own. A single LCD can have its own look too: put a line `DockStyle=radial` (any style name) in its **Custom Data**; that beats the LCD setting |
 | `/dock pip` | the picture-in-picture dock camera on / off; `/dock pip help` lists its settings |
 | `/dock pip mouse` (or `edit`, `window`) | move and resize the PiP window with the mouse |
@@ -243,10 +247,16 @@ New with the PiP:
 ## Settings
 
 **Settings window:** Pulsar's **Config** button for the plugin, or **Ctrl+Alt+D** in game, opens a window with the
-dock camera's and the PiP's view and style, the PiP's corner, size and shape, the quality preset, the LCD camera,
-colours, the dock and ignore tags, and the search range. Changes apply at once and are saved when the window closes;
-**Defaults** puts them all back (the dock camera's spot per connector is kept). The **Help** tab at the top left has
-brief instructions and explanations for every feature. Everything is also in the file:
+dock camera's and the PiP's view, the PiP's corner, size and shape, the quality preset, the LCD camera, the dock and
+ignore tags, and the search range. Changes apply at once and are saved when the window closes; **Defaults** puts them
+all back (the dock camera's spot per connector is kept). The **Look** tab has the Docking Assist's styles (everywhere,
+and for full screen, the PiP and LCDs) and the colours, next to a preview of each place drawn from a made-up approach
+(*Turning to face*, *Lining up* or *Final metres*); it changes as you pick. Under the controls, **HUD layout** sketches
+the screen: the PiP window in amber where it's set to go, the HUD panels of the other Protogen Systems plugins you run
+(Virtual Displays, Suit HUD and so on) in blue, and the game's own HUD (toolbar, status, chat and so on) in grey, so you
+can keep them apart. Panels that only show for a while, like this PiP or another plugin's camera window, are dashed;
+faint ones are hidden right now. The PiP editor shows the same outlines. The **Help** tab has brief instructions
+and explanations for every feature. Everything is also in the file:
 
 `%AppData%\SpaceEngineers\Storage\ProtogenDockingSolutions\DockingSolutions.ini`. Saving the file reloads it in game.
 A ship with its own settings uses `Ships\<ship name>.ini` in that folder instead (see *Settings per ship*). Both files have the same keys.
@@ -300,7 +310,7 @@ var dock = new ProtogenDocking.Api.DockingSolutionsApi();
 dock.Load(() => MyLog.Default.WriteLine("Docking Solutions ready"));   // LoadData / BeforeStart
 ...
 // the figures, for your own HUD
-var r = dock.Reading(seat);               // Range, Closing, OffRight, OffUp, Misalign, Advice, Locked, ...
+var r = dock.Reading(seat);               // Range, Closing, OffRight, OffUp, Misalign, Yaw, Pitch, Advice, Locked, ...
 // the Docking Assist as LCD sprites, into any LCD frame (or your own sprite drawer)
 var sprites = new List<MySprite>();
 dock.DrawAssist(seat, new Vector4(0, 0, 512, 512), false, myScreenState ?? (myScreenState = dock.NewScreen()), sprites, surface);

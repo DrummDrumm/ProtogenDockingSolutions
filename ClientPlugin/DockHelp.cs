@@ -9,7 +9,8 @@ internal static class DockHelp
             "1. Sit in a cockpit on a ship with a connector.\n" +
             "2. Type /dock in chat, or put Dock Camera: on / off on the cockpit toolbar (G menu, search \"Dock\").\n" +
             "3. Your view moves to the connector's face. Fly the crosshair onto the dock and follow the line at the bottom: " +
-            "TURN TO FACE, SLIDE RIGHT 1.2 M, SLOW DOWN, READY - LOCK.\n" +
+            "TURN LEFT 12°, SLIDE RIGHT 1.2 M, SLOW DOWN, READY - LOCK. The diamond by the crosshair shows which way to turn: " +
+            "turn towards it until it sits in the crosshair.\n" +
             "4. Lock the connector as usual (P). The dock camera switches off by itself once locked."),
 
         ("DOCK CAMERA (FULL SCREEN)",
@@ -62,6 +63,15 @@ internal static class DockHelp
             "Pick DOCK - Docking Assist in any screen's Script list (LCDs, cockpit and seat screens). It shows the dock, " +
             "range, speed, alignment and next step, with the live camera picture if Live camera on LCDs is on. " +
             "An LCD's Custom Data line DockStyle=<style> gives that screen its own look."),
+
+        ("LOOK TAB",
+            "The Docking Assist's styles (everywhere, or just full screen, the PiP or LCDs) and the colours, with a preview " +
+            "of each place. Sample picks the made-up approach it draws: Turning to face shows the turn cue, Lining up the " +
+            "slide guidance, Final metres the last moments. Colours change the Classic style and the dock camera view; the " +
+            "other styles keep their own.\n" +
+            "HUD LAYOUT sketches the screen: the PiP window in amber where it's set to go, the other Protogen Systems " +
+            "plugins' HUD panels in blue and the game's own HUD in grey, so you can keep them apart. Panels that only show " +
+            "for a while are dashed; faint ones are hidden right now. The PiP editor shows them too."),
 
         ("WHICH CONNECTORS",
             "Any connector block works, modded ones included.\n" +

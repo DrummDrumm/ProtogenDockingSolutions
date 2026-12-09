@@ -14,7 +14,7 @@ public static class DockStyles
     public const string Default = "holo";
 
     /// <summary>The styles /dock style cycles through, in order.</summary>
-    public static readonly string[] Names = { "holo", "tactical", "bracket", "glass", "radial", "classic" };
+    public static readonly string[] Names = { "holo", "tactical", "bracket", "glass", "radial", "classic", "sleek" };
 
     public static string Norm(string v)
     {
@@ -25,6 +25,7 @@ public static class DockStyles
         if (v == "vector" || v == "brackets" || v == "amber") v = "bracket";
         if (v == "mint" || v == "cards") v = "glass";
         if (v == "ring" || v == "reticle" || v == "hud") v = "radial";
+        if (v == "slim" || v == "clean" || v == "modern" || v == "classic-sleek") v = "sleek";
         return Array.IndexOf(Names, v) >= 0 ? v : null;
     }
 
@@ -72,6 +73,7 @@ public static class DockStyles
         "bracket" => "Vector Bracket",
         "glass" => "Glass",
         "radial" => "Radial HUD",
+        "sleek" => "Sleek",
         _ => "Classic",
     };
 
@@ -88,6 +90,7 @@ public static class DockStyles
             case "bracket": return BracketStyle.Palette;
             case "glass": return GlassStyle.Palette;
             case "radial": return RadialStyle.Palette;
+            case "sleek": return DockAssistRenderer.SleekPalette;
             default: return theme;
         }
     }
@@ -115,8 +118,11 @@ public static class DockStyles
             case "bracket": BracketStyle.Draw(c, r, s, w, h); break;
             case "glass": GlassStyle.Draw(c, r, s, w, h); break;
             case "radial": RadialStyle.Draw(c, r, s, w, h); break;
+            case "sleek": DockAssistRenderer.Draw(c, theme, r, s, w, h, true); break;
             default: DockAssistRenderer.Draw(c, theme, r, s, w, h); break;
         }
+        // every look gets the same turn cue round the crosshair (the view box's centre, where the lens points)
+        TurnCue.DrawInView(c, theme, r, s, w, h);
     }
 }
 

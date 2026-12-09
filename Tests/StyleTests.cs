@@ -9,7 +9,9 @@ internal static partial class Program
     private static void StyleTests(string root)
     {
         var me = new DockFrame { Pos = new V3(0, 0, 0), Fwd = new V3(0, 0, 1), Up = new V3(0, 1, 0), Right = new V3(1, 0, 0) };
-        var far = DockGuide.Read(me, new V3(-0.28, 0.19, 42.6), new V3(0, 0, -1), new V3(0, 0, 1.8));
+        // a little off square (6.5° left, 2.5° up), so the turn cue shows
+        double fy = -6.5 * Math.PI / 180, fp = 2.5 * Math.PI / 180;
+        var far = DockGuide.Read(me, new V3(-0.28, 0.19, 42.6), new V3(Math.Cos(fp) * Math.Sin(fy), Math.Sin(fp), Math.Cos(fp) * Math.Cos(fy)) * -1, new V3(0, 0, 1.8));
         var final = DockGuide.Read(me, new V3(0.15, 0.05, 2.2), new V3(0, 0, -1), new V3(0, 0, 0.6));
         string feedFile = Path.Combine(root, "Tests", "feed-sample.jpg");
         using var feed = File.Exists(feedFile) ? Image.FromFile(feedFile) : null;
@@ -35,7 +37,7 @@ internal static partial class Program
                         var th = DockStyles.Palette(style, new DockTheme());
                         var gc = new GdiCanvas { G = g, Theme = th };
                         var rr = rd ?? new DockReading { HasTarget = false, Mine = "Connector Nose [Dock]" };
-                        if (rd != null) Scene(s, rd, me);
+                        if (rd != null) { rd.Mine = "Connector Nose [Dock]"; rd.Target = "Docking Port 3"; rd.TargetGrid = "Tycho Yard"; DockSample.Scene(s, rd, me); }
                         DockStyles.Draw(style, gc, th, rr, s, W, H);
                     }
                     bmp.Save(Path.Combine(root, "Tests", name));
@@ -44,6 +46,38 @@ internal static partial class Program
                 catch (Exception x) { Check(false, "style " + style + " " + tag + ": picture failed: " + x.Message); }
             }
         }
+
+        // the settings window's Look tab: each sample in a few styles at the preview's sizes (full, PiP, LCD)
+        try
+        {
+            using var bmp = new Bitmap(1640, 1500);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                GdiCanvas.Setup(g);
+                g.Clear(Color.FromArgb(8, 10, 12));
+                float y0 = 0;
+                for (int k = 0; k < DockSample.Names.Length; k++)
+                {
+                    var sr = DockSample.Reading(k);
+                    foreach (var (st, x0, w, h, full) in new[] { ("classic", 0f, 800f, 450f, true), ("holo", 820f, 480f, 270f, false), ("radial", 1320f, 300f, 300f, false) })
+                    {
+                        var st0 = g.Save();
+                        g.TranslateTransform(x0, y0);
+                        g.SetClip(new RectangleF(0, 0, w, h));
+                        var th = DockStyles.Palette(st, new DockTheme());
+                        DockSample.Draw(new GdiCanvas { G = g, Theme = th }, st, new DockTheme(), sr, full, w, h, 12.3);
+                        g.Restore(st0);
+                    }
+                    y0 += 500;
+                }
+            }
+            bmp.Save(Path.Combine(root, "Tests", "preview-look-tab.png"));
+            Check(true, "look tab: samples -> Tests/preview-look-tab.png");
+        }
+        catch (Exception x) { Check(false, "look tab: picture failed: " + x.Message); }
+        var cue = new RecordingCanvas();
+        DockSample.Draw(cue, "holo", new DockTheme(), DockSample.Reading(0), false, 640, 360, 1);
+        Check(DockGuide.Advice(DockSample.Reading(0)).StartsWith("TURN LEFT 18°"), "look tab: the turning sample says TURN LEFT 18° (" + DockGuide.Advice(DockSample.Reading(0)) + ")");
 
         var rec = new RecordingCanvas();
         var sn = new DockScreen { Time = 1, Full = true, Style = "holo" };
@@ -80,7 +114,7 @@ internal static partial class Program
               && DockStyles.FromCustomData("Something=1\r\nDock_Style= tac \r\n") == "tactical" && DockStyles.FromCustomData("DockStyle=nope") == null
               && DockStyles.FromCustomData("") == null && DockStyles.FromCustomData("no style here") == null,
             "style: an LCD's Custom Data DockStyle= line is read");
-        Check(DockStyles.Next("holo") == "tactical" && DockStyles.Next("classic") == "holo", "style: next cycles holo > tactical > bracket > glass > radial > classic");
+        Check(DockStyles.Next("holo") == "tactical" && DockStyles.Next("classic") == "sleek" && DockStyles.Next("sleek") == "holo" && DockStyles.Norm("slim") == "sleek", "style: next cycles holo > tactical > bracket > glass > radial > classic > sleek");
     }
 
     private static void Cover(Graphics g, Image img, RectangleF box)
@@ -89,43 +123,5 @@ internal static partial class Program
         float sw = box.Width / s, sh = box.Height / s;
         var src = new RectangleF((img.Width - sw) / 2, (img.Height - sh) / 2, sw, sh);
         g.DrawImage(img, box, src, GraphicsUnit.Pixel);
-    }
-
-    /// <summary>The dock's outline, face, tunnel and your square on the screen's lens (as DockScreens does in the game).</summary>
-    private static void Scene(DockScreen s, DockReading rd, DockFrame me)
-    {
-        var l = new DockLens(me, s.ViewW, s.ViewH) { OffsetX = s.ViewX, OffsetY = s.ViewY };
-        rd.Mine = "Connector Nose [Dock]"; rd.Target = "Docking Port 3"; rd.TargetGrid = "Tycho Yard";
-        var tp = new V3(me.Pos.X + rd.OffRight, me.Pos.Y + rd.OffUp, rd.Ahead);
-        var lo = new V3(tp.X - 15, tp.Y - 10, tp.Z); var hi = new V3(tp.X + 15, tp.Y + 10, tp.Z + 40);
-        var c8 = new V3[8];
-        for (int i = 0; i < 8; i++) c8[i] = new V3((i & 1) == 0 ? lo.X : hi.X, (i & 2) == 0 ? lo.Y : hi.Y, (i & 4) == 0 ? lo.Z : hi.Z);
-        for (int i = 0; i < 8; i++)
-            for (int bit = 1; bit < 8; bit <<= 1)
-                if ((i & bit) == 0 && l.Segment(c8[i], c8[i | bit], out var e)) s.Edges.Add((e.X1, e.Y1, e.X2, e.Y2, 0));
-        double f = 1;
-        foreach (var (a, b) in new[] { (new V3(-f, -f, 0), new V3(f, -f, 0)), (new V3(f, -f, 0), new V3(f, f, 0)), (new V3(f, f, 0), new V3(-f, f, 0)), (new V3(-f, f, 0), new V3(-f, -f, 0)) })
-            if (l.Segment(tp + a, tp + b, out var e)) s.Edges.Add((e.X1, e.Y1, e.X2, e.Y2, 1));
-        V3[] prev = null;
-        foreach (double d in DockGuide.CorridorMarks)
-        {
-            double gh = DockGuide.GateHalf(2.5, d);
-            var o = new V3(tp.X, tp.Y, tp.Z - d);
-            var q = new[] { o + new V3(gh, gh, 0), o + new V3(gh, -gh, 0), o + new V3(-gh, -gh, 0), o + new V3(-gh, gh, 0) };
-            for (int i = 0; i < 4; i++)
-            {
-                if (l.Segment(q[i], q[(i + 1) % 4], out var e)) s.Tunnel.Add((e.X1, e.Y1, e.X2, e.Y2, d, false));
-                if (prev != null && l.Segment(prev[i], q[i], out var e2)) s.Tunnel.Add((e2.X1, e2.Y1, e2.X2, e2.Y2, d, true));
-            }
-            prev = q;
-        }
-        double ra = 0.8 * Math.PI / 180, h2 = 0.3;
-        var mo = new V3(me.Pos.X, me.Pos.Y, me.Pos.Z + 2);
-        var mu = new V3(Math.Cos(ra), Math.Sin(ra), 0); var mv = new V3(-Math.Sin(ra), Math.Cos(ra), 0);
-        var mq = new[] { mo + (mu + mv) * h2, mo + (mu - mv) * h2, mo - (mu + mv) * h2, mo - (mu - mv) * h2 };
-        for (int i = 0; i < 4; i++) if (l.Segment(mq[i], mq[(i + 1) % 4], out var m3)) s.Edges.Add((m3.X1, m3.Y1, m3.X2, m3.Y2, 3));
-        s.Roll = 0.8;
-        s.Target = l.Point(tp);
-        if (s.Target == null) s.OffScreen = l.Direction(tp);
     }
 }

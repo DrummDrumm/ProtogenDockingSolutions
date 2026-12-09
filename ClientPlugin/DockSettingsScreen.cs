@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using Sandbox;
 using Sandbox.Game.World;
+using Sandbox.Graphics;
 using Sandbox.Graphics.GUI;
 using Sandbox.ModAPI;
 using VRage.Game;
@@ -29,8 +30,10 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
     private const float ButtonW = 0.15f, ButtonH = 0.042f;
     private static DockSettingsScreen open;
     private float y, labelX, controlX, controlW;
-    /// <summary>The Help tab is showing (kept while the game runs, so it opens where you left it).</summary>
-    private static bool helpTab;
+    /// <summary>The tab showing: 0 Settings, 1 Look, 2 Help (kept while the game runs, so it opens where you left it).</summary>
+    private static int tab;
+    /// <summary>The Look tab's preview: which made-up approach it shows (DockSample.Names).</summary>
+    private static int sample;
 
     public static bool IsOpen => open != null;
 
@@ -76,10 +79,14 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         Controls.Add(new MyGuiControlPanel(Vector2.Zero, m_size.Value - new Vector2(0.012f, 0.012f), Shade, MyGuiConstants.BLANK_TEXTURE));
         var s = DockConfig.Current;
         var caption = AddCaption("Protogen Systems Docking Solutions settings");
+        // centred in the space right of the tabs (which end at -0.13), so the tabs don't cover it
+        caption.Position = new Vector2((-0.12f + 0.46f) / 2, caption.Position.Y);
         float top = caption.Position.Y + caption.Size.Y / 2 + Top;
-        Tab("Settings", -0.44f, caption.Position.Y, !helpTab, false);
-        Tab("Help", -0.335f, caption.Position.Y, helpTab, true);
-        if (helpTab) { Help(top); return; }
+        Tab("Settings", -0.44f, caption.Position.Y, 0, "The settings.");
+        Tab("Look", -0.335f, caption.Position.Y, 1, "The Docking Assist's styles and colours, with a preview.");
+        Tab("Help", -0.23f, caption.Position.Y, 2, "Brief instructions and explanations.");
+        if (tab == 2) { Help(top); return; }
+        if (tab == 1) { Look(top, s); Bottom(); return; }
 
         // ---- left column
         Column(-0.44f, -0.18f, 0.2f, top);
@@ -87,12 +94,7 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         var modes = new[] { "cam", "assist" };
         Combo("Full screen shows", "The full-screen dock camera: the camera view with its guidance, or the Docking Assist with the live picture (/dock mode).",
             new[] { "Camera view", "Docking Assist" }, Math.Max(0, Array.IndexOf(modes, s.CamMode)), i => Set(x => x.CamMode = modes[i]));
-        var titles = DockStyles.Names.Select(DockStyles.Title).ToList();
-        Combo("Assist style", "The Docking Assist's look everywhere (/dock style).", titles,
-            Math.Max(0, Array.IndexOf(DockStyles.Names, DockStyles.Norm(s.AssistStyle) ?? DockStyles.Default)), i => Set(x => x.AssistStyle = DockStyles.Names[i]));
-        PlaceStyle("Full-screen style", "A look for the full-screen dock camera only.", s.FullStyle, v => Set(x => x.FullStyle = v));
-        PlaceStyle("PiP style", "A look for the picture-in-picture window only.", s.PipStyle, v => Set(x => x.PipStyle = v));
-        PlaceStyle("LCD style", "A look for Docking Assist LCDs only (an LCD's Custom Data line DockStyle=<style> beats it).", s.LcdStyle, v => Set(x => x.LcdStyle = v));
+        Note("Styles and colours: the Look tab.");
 
         Section("FLYING WHILE DOCKING");
         // Steer from the camera: off, by hand for one view or both (switches off when docking ends), or Auto
@@ -176,13 +178,152 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         Slider("Look for docks within", (float)s.TargetRange, 20, 5000, v => Set(x => x.TargetRange = RoundRange(v)),
             v => RoundRange(v).ToString("0", CultureInfo.InvariantCulture) + " m");
 
+        Bottom();
+    }
+
+    /// <summary>The Look tab: the styles and colours on the left, a preview of each place's look on the right (drawn in Draw).</summary>
+    private void Look(float top, DockSettings s)
+    {
+        lookTop = top;
+        Column(-0.44f, -0.27f, 0.2f, top);
+        Section("STYLE");
+        var titles = DockStyles.Names.Select(DockStyles.Title).ToList();
+        Combo("Assist style", "The Docking Assist's look everywhere (/dock style).", titles,
+            Math.Max(0, Array.IndexOf(DockStyles.Names, DockStyles.Norm(s.AssistStyle) ?? DockStyles.Default)), i => Set(x => x.AssistStyle = DockStyles.Names[i]));
+        PlaceStyle("Full screen", "A look for the full-screen dock camera only.", s.FullStyle, v => Set(x => x.FullStyle = v));
+        PlaceStyle("PiP", "A look for the picture-in-picture window only.", s.PipStyle, v => Set(x => x.PipStyle = v));
+        PlaceStyle("LCDs", "A look for Docking Assist LCDs only (an LCD's Custom Data line DockStyle=<style> beats it).", s.LcdStyle, v => Set(x => x.LcdStyle = v));
+
         Section("COLOURS");
         var themeKeys = new[] { "auto", "file", "amber", "cyan", "green", "white" };
         var themeNames = new[] { "Auto (from a plugin)", "From the file", "Amber", "Cyan", "Green", "White" };
         Combo("Colours", "auto follows a theme another plugin hands over; a preset replaces the file's colours (/dock theme).",
             themeNames, ThemeIndex(s, themeKeys), i => SetTheme(themeKeys[i]));
+        Note("Colours change the Classic style and the dock camera view;");
+        Note("the other styles keep their own.");
 
-        // ---- bottom
+        Section("PREVIEW");
+        Combo("Sample", "The made-up approach the preview shows.", DockSample.Names, Math.Max(0, Math.Min(DockSample.Names.Length - 1, sample)), i => sample = i);
+        Note("Turning to face shows the turn cue: the diamond by the");
+        Note("crosshair points the way to turn.");
+
+        Section("HUD LAYOUT");
+        sketchTop = y - RowH * 0.45f;
+        sketchLeft = labelX;
+        sketchRight = controlX + controlW;
+    }
+
+    /// <summary>Where the Look tab's previews start (the top of its columns).</summary>
+    private float lookTop;
+    /// <summary>The Look tab's screen sketch: its top and sides (normalized, from the window's centre).</summary>
+    private float sketchTop, sketchLeft, sketchRight;
+    private readonly List<VRage.Game.GUI.TextPanel.MySprite> previewSprites = new List<VRage.Game.GUI.TextPanel.MySprite>();
+    private readonly SpriteListCanvas previewCanvas = new SpriteListCanvas();
+
+    public override bool Draw()
+    {
+        if (!base.Draw()) return false;
+        if (tab == 1 && State == MyGuiScreenState.OPENED) Guard(DrawPreviews);
+        return true;
+    }
+
+    /// <summary>
+    /// The Look tab's previews, right of the controls: the full-screen dock camera (big, top), the PiP and an LCD
+    /// (below), each in the style it would use now, drawing the chosen made-up approach. Redrawn every frame, so a
+    /// change shows at once.
+    /// </summary>
+    private void DrawPreviews()
+    {
+        float bottom = m_size.Value.Y / 2 - 0.035f;
+        var tl = MyGuiManager.GetScreenCoordinateFromNormalizedCoordinate(m_position + new Vector2(-0.03f, lookTop));
+        var br = MyGuiManager.GetScreenCoordinateFromNormalizedCoordinate(m_position + new Vector2(0.44f, bottom - ButtonH - 0.07f));
+        float ax = tl.X, ay = tl.Y, aw = br.X - tl.X, ah = br.Y - tl.Y;
+        if (aw < 100 || ah < 100) return;
+        float lh = Math.Max(14, ah * 0.04f), gap = lh * 0.6f;
+        // the full screen picture on top, the PiP and a square LCD side by side below
+        float fw = aw, fh = fw * 9 / 16;
+        if (fh > ah * 0.56f) { fh = ah * 0.56f; fw = fh * 16 / 9; }
+        float rowY = ay + lh + fh + gap, rh = ay + ah - rowY - lh;
+        float lcd = Math.Max(40, Math.Min(rh, aw * 0.36f));
+        float pw = Math.Min(aw - lcd - gap, rh * 16 / 9), ph = pw * 9 / 16;
+        var set = DockConfig.Current;
+        var r = DockSample.Reading(Math.Max(0, Math.Min(DockSample.Names.Length - 1, sample)));
+        double time = Environment.TickCount / 1000.0;
+        Preview("full", "Full screen", set, r, ax + (aw - fw) / 2, ay, fw, fh, lh, time);
+        Preview("pip", "PiP", set, r, ax, rowY, pw, ph, lh, time);
+        Preview("lcd", "LCD", set, r, ax + aw - lcd, rowY, lcd, lcd, lh, time);
+        Sketch(set, bottom);
+    }
+
+    /// <summary>
+    /// The screen in miniature under the Look tab's controls: Docking's PiP window where it sits now (amber), and the other
+    /// Protogen Systems plugins' HUD panels as blue outlines (from the shared HUD areas, in game), so you can see what overlaps.
+    /// </summary>
+    private static readonly List<RectangleF> pipLabel = new List<RectangleF>();
+
+    private void Sketch(DockSettings set, float bottom)
+    {
+        var tl = MyGuiManager.GetScreenCoordinateFromNormalizedCoordinate(m_position + new Vector2(sketchLeft, sketchTop));
+        var br = MyGuiManager.GetScreenCoordinateFromNormalizedCoordinate(m_position + new Vector2(sketchRight, bottom - ButtonH - 0.06f));
+        var full = MyGuiManager.GetFullscreenRectangle();
+        if (full.Width <= 0 || full.Height <= 0) return;
+        float aw = br.X - tl.X, ah = br.Y - tl.Y, aspect = (float)full.Width / full.Height;
+        float w = aw, h = w / aspect;
+        if (h > ah) { h = ah; w = h * aspect; }
+        if (w < 60 || h < 34) return;
+        float x = tl.X, y = tl.Y;
+        previewSprites.Clear();
+        var c = previewCanvas.Begin(previewSprites, Vector2.Zero);
+        c.Rect(0, 0, w, h, new HudColor(12, 16, 22));
+        var edge = new HudColor(90, 90, 90);
+        c.Rect(0, 0, w, 1, edge); c.Rect(0, h - 1, w, 1, edge); c.Rect(0, 0, 1, h, edge); c.Rect(w - 1, 0, 1, h, edge);
+        float px = Math.Max(10, h * 0.065f);
+        // the PiP, where it's set to go; its label's spot is kept clear of the others' labels
+        var (rx, ry, rw, rh) = DockPipLayout.Rect(set, full.Width, full.Height);
+        float sx = rx / full.Width * w, sy = ry / full.Height * h, sw = rw / full.Width * w, sh = rh / full.Height * h;
+        pipLabel.Clear();
+        pipLabel.Add(new RectangleF(sx + 2, sy + 1, c.TextWidth("PiP", px, false) + 6, px + 4));
+        DockHudAreas.DrawOthers(c, 0, 0, w, h, px, pipLabel);
+        var amber = new HudColor(255, 176, 0);
+        DockHudAreas.Dashed(c, sx, sy, sw, sh, 2, 6, amber); // dashed: it's only up for a while
+        c.Text("PiP", sx + 4, sy + 3, px, amber, TextAlign.Left, false);
+        if (DockHudAreas.Others().Count == 0)
+            c.Text("No other HUD panels to show.", w / 2, h - px - 4, px * 0.9f, new HudColor(170, 170, 170), TextAlign.Center, false);
+        HudSprites.Draw(previewSprites, new Vector2(x, y));
+    }
+
+    private void Preview(string place, string name, DockSettings set, DockReading r, float x, float y, float w, float h, float lh, double time)
+    {
+        if (w < 20 || h < 20) return;
+        string style = DockStyles.For(set, place, null);
+        previewSprites.Clear();
+        var c = previewCanvas.Begin(previewSprites, Vector2.Zero);
+        c.Text(name + "  -  " + DockStyles.Title(style), 0, 0, lh * 0.8f, new HudColor(255, 190, 90), TextAlign.Left, false);
+        // the made-up view sits on black, framed, under its label
+        c.Rect(0, lh, w, h, HudColor.Black);
+        var theme = DockConfig.Theme;
+        var sub = new List<VRage.Game.GUI.TextPanel.MySprite>();
+        DockSample.Draw(previewCanvas.Begin(sub, Vector2.Zero), style, theme, r, place == "full", w, h, time);
+        HudSprites.Draw(previewSprites, new Vector2(x, y));
+        HudSprites.Draw(sub, new Vector2(x, y + lh));
+        previewSprites.Clear();
+        var f = previewCanvas.Begin(previewSprites, Vector2.Zero);
+        var edge = new HudColor(90, 90, 90);
+        f.Rect(0, 0, w, 1, edge); f.Rect(0, h - 1, w, 1, edge); f.Rect(0, 0, 1, h, edge); f.Rect(w - 1, 0, 1, h, edge);
+        HudSprites.Draw(previewSprites, new Vector2(x, y + lh));
+    }
+
+    /// <summary>A line of small grey text in the column.</summary>
+    private void Note(string text)
+    {
+        Controls.Add(new MyGuiControlLabel(new Vector2(labelX + 0.01f, y - 0.008f), text: text, textScale: 0.62f,
+            originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER) { ColorMask = new Vector4(0.7f, 0.7f, 0.7f, 1) });
+        y += RowH * 0.55f;
+    }
+
+    /// <summary>The bottom row: which settings (all ships or this ship), Defaults and Close.</summary>
+    private void Bottom()
+    {
         float bottom = m_size.Value.Y / 2 - 0.035f;
         string shipName = DockConfig.ShipName;
         var scope = new List<string> { "All ships (global)" };
@@ -249,21 +390,32 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
             }
             return;
         }
+        // the game focuses the first control the first time a tab is handled (each RecreateControls), which drew the first
+        // dropdown as picked; nothing is focused until it's clicked
+        bool first = !FirstUpdateServed;
         base.HandleInput(receivedFocusInThisUpdate);
+        if (first && FocusedControl != null && !(FocusedControl is MyGuiControlTextbox)) FocusedControl = null;
     }
 
-    private void Tab(string text, float x, float y, bool selected, bool help)
+    private void Tab(string text, float x, float y, int which, string tip)
     {
-        var b = new MyGuiControlButton(new Vector2(x, y), text: new StringBuilder(text), toolTip: help ? "Brief instructions and explanations." : "The settings.",
+        var b = new MyGuiControlButton(new Vector2(x, y), text: new StringBuilder(text), toolTip: tip,
             originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER, onButtonClick: _ => Guard(() =>
             {
-                if (helpTab == help) return;
-                helpTab = help;
+                if (tab == which) return;
+                tab = which;
                 RecreateControls(false);
             }))
-            { VisualStyle = MyGuiControlButtonStyleEnum.Rectangular, Size = new Vector2(0.1f, 0.036f) };
-        if (selected) b.ColorMask = new Vector4(1f, 0.75f, 0.35f, 1);
+            {
+                VisualStyle = MyGuiControlButtonStyleEnum.Rectangular, Size = new Vector2(0.1f, 0.036f),
+                // not focusable: the first tab kept the focus highlight whichever tab was open
+                CanHaveFocus = false, Checked = tab == which
+            };
         Controls.Add(b);
+        // the open tab: checked, and an amber bar under it (the colour mask alone didn't show)
+        if (tab == which)
+            Controls.Add(new MyGuiControlPanel(new Vector2(x, y + b.Size.Y / 2), new Vector2(b.Size.X, 0.005f), new Vector4(1f, 0.69f, 0f, 1f),
+                MyGuiConstants.BLANK_TEXTURE, originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP));
     }
 
     /// <summary>The Help tab: the topics in a scrolling box, and Close.</summary>

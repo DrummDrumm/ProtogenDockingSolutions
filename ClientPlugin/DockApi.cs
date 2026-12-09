@@ -130,6 +130,8 @@ internal static class DockApi
             d["DriftRight"] = r.DriftRight;
             d["DriftUp"] = r.DriftUp;
             d["Misalign"] = r.Misalign;
+            d["Yaw"] = r.Yaw;
+            d["Pitch"] = r.Pitch;
             d["Safe"] = r.Safe;
             d["SpeedLevel"] = r.SpeedLevel;
             d["InLockRange"] = r.InLockRange;
