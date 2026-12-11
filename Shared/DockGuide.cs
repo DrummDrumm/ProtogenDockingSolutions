@@ -77,6 +77,13 @@ public sealed class DockScreen
     /// <summary>Docking Assist: where the drawn view sits on the screen (pixels); 0 width = the whole screen.</summary>
     public float ViewX, ViewY, ViewW, ViewH;
 
+    /// <summary>
+    /// Full screen only: Docking Control's latest radio call, shown in the header in place of the title and the connector
+    /// names while it's up (null = none), and how faded it is (1 = full).
+    /// </summary>
+    public ControlLine Radio;
+    public float RadioAlpha = 1;
+
     /// <summary>Docking Assist: how far (degrees, 0-45) your connector's square is rolled from the dock's; -1 = not known.</summary>
     public double Roll = -1;
 
@@ -385,7 +392,8 @@ public static class DockCamRenderer
         bool on = ((int)(s.Time * 2)) % 2 == 0;
         if (on) c.Shape(HudShape.Circle, m + 18 * k, m + 18 * k, 14 * k, 14 * k, t.Bad);
         c.Text("REC", m + 38 * k, m + 14 * k, px, t.Text, TextAlign.Left, true);
-        c.Text(s.Title, m + 100 * k, m + 14 * k, px, t.Main, TextAlign.Left, true);
+        if (!StyleKit.RadioLine(c, t, s, m + 100 * k, w - m - 18 * k - 200 * k, m + 14 * k, px, true))
+            c.Text(s.Title, m + 100 * k, m + 14 * k, px, t.Main, TextAlign.Left, true);
         var ts = TimeSpan.FromSeconds(Math.Max(0, s.Time));
         c.Text("T+" + ((int)ts.TotalHours).ToString("00") + ":" + ts.Minutes.ToString("00") + ":" + ts.Seconds.ToString("00") + "." + (ts.Milliseconds / 100),
             w - m - 18 * k, m + 14 * k, px, t.Text, TextAlign.Right, true);

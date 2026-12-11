@@ -30,6 +30,7 @@ public class Plugin : IPlugin
         {
             DockSettingsScreen.CheckHotkey();
             DockConfig.Poll();
+            DockHudAreas.Tick();
             if (PlayGuard.Update(DockClock.Now))
             {
                 bool cam = DockCam.Active;

@@ -81,6 +81,8 @@ internal static class DockApi
         ["SetTheme"] = new Action<Dictionary<string, object>>(SetTheme),
         ["GetOffset"] = new Func<IMyCubeBlock, Vector3D>(GetOffset),
         ["SetOffset"] = new Action<IMyCubeBlock, Vector3D>(SetOffset),
+        ["ControlOn"] = new Func<bool>(() => DockConfig.Current.Atc),
+        ["ControlCalls"] = new Func<int, List<MyTuple<int, string, string, int, bool, DateTime>>>(DockControlRun.CallsSince),
     };
 
     private static string Command(string text) =>

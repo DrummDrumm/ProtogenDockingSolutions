@@ -36,6 +36,8 @@ public class DockSession : MySessionComponentBase
         DockCam.Reset();
         DockLcdFeed.Reset();
         PlayGuard.Reset();
+        DockControlRun.Control.Reset();
+        DockControlRun.Calls.Clear();
         DockConfig.External = null;
         base.UnloadData();
     }
@@ -64,6 +66,7 @@ internal static class DockCommand
         "/dock damp on | off | speed <m/s> | accel <m/s2> (docking dampener)\n" +
         "/dock ship save | global (this ship's own settings / the global ones)\n" +
         "/dock pip (picture-in-picture; /dock pip help)\n" +
+        "/dock atc on | off | request (Docking Control radio calls; /dock atc help)\n" +
         "/dock lcdcam on | off (live camera on Docking Assist LCDs)\n" +
         "/dock quality performance | balanced | quality | ultra | next\n" +
         "/dock theme amber | cyan | green | white | auto | file\n" +
@@ -105,6 +108,7 @@ internal static class DockCommand
                 DockConfig.Change(s => s.TargetRange = r);
                 return "Docks are looked for within " + r.ToString("0", CultureInfo.InvariantCulture) + " m.";
             case "pip": return DockPip.Command(args.Skip(1).ToArray());
+            case "atc": case "control": return DockControlRun.Command(args.Skip(1).ToArray());
             case "steer": return DockCam.Steer(false, args.Length > 1 ? args[1].ToLowerInvariant() : null);
             case "damp": case "dampener": return DockCam.Damp(args.Skip(1).ToArray());
             case "ship": return DockConfig.ShipCommand(args.Length > 1 ? args[1] : null);
@@ -196,6 +200,10 @@ internal static class DockActions
             Add(tc, "Protogen_DockDampAuto", "Docking dampener Auto on / off (slower as the dock gets closer)", "Toggle", () => DockCam.Say(DockCam.Damp(new[] { "auto" })),
                 sb => sb.Append(DockConfig.Current.Damp && DockConfig.Current.DampAuto ? "Auto" : "Fixed"));
             Add(tc, "Protogen_DockPipEdit", "Dock PiP: move / resize with the mouse", "Start", () => DockCam.Say(DockPip.Edit()), sb => sb.Append("Edit"));
+            Add(tc, "Protogen_DockControl", "Docking Control: on / off (radio calls for your docking)", "Toggle", () => DockCam.Say(DockControlRun.Command(new[] { "toggle" })),
+                sb => sb.Append(DockConfig.Current.Atc ? "ATC" : "Off"));
+            Add(tc, "Protogen_DockControlCall", "Docking Control: request docking (departure while docked)", "Start", () => DockCam.Say(DockControlRun.Request()),
+                sb => sb.Append("Call"));
             Add(tc, "Protogen_DockQuality", "Docking: next quality preset (performance / balanced / quality / ultra)", "Increase", () => DockCam.Say(DockCommand.Quality("next")),
                 sb => sb.Append(QualityShort()));
         }
@@ -262,5 +270,7 @@ internal static class GamePlayDrawPatch
         if (!__result || PlayGuard.Blocked) return;
         if (DockCam.Showing) DockCam.Draw();
         DockPip.Draw();
+        try { DockControlRun.Update(); DockControlRun.Draw(); }
+        catch (Exception e) { Plugin.Log.Throttled("Docking Control failed: " + e.Message); }
     }
 }

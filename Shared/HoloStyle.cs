@@ -83,18 +83,22 @@ public static class HoloStyle
 
         // header
         float hy = 16 * u, hp = 21 * u;
-        c.Text("DOCKING ASSIST", 28 * u, hy + 4 * u, hp, t.Text, TextAlign.Left, StyleKit.Mono);
-        float tx = 28 * u + c.TextWidth("DOCKING ASSIST", hp, StyleKit.Mono) + 14 * u;
-        if (s.LiveView)
-        {
-            float d = 8 * u;
-            c.Shape(HudShape.Circle, tx, hy + 4 * u + hp / 2 - d / 2, d, d, t.Main);
-            c.Text("LIVE", tx + d + 8 * u, hy + 7 * u, 15 * u, t.Main, TextAlign.Left, StyleKit.Mono);
-        }
         float bw = Badge(c, phase, w - 28 * u, hy, 16 * u, 18 * u, 6 * u, pc.WithAlpha(level == 3 || level == 1 || Blink(s) ? 1f : 0.55f), t.Background, true);
-        float pairW = w - 2 * (28 * u) - 2 * Math.Max(bw, 380 * u) - 40 * u;
-        string pair = Fit(c, Pair(r), 16 * u, Math.Max(100 * u, pairW));
-        c.Text(pair, w / 2, hy + 7 * u, 16 * u, Label, TextAlign.Center, StyleKit.Mono);
+        // a Docking Control call takes the title and the pair's place while it's up
+        if (!StyleKit.RadioLine(c, t, s, 28 * u, w - 28 * u - bw - 24 * u, hy + 5 * u, 19 * u, StyleKit.Mono))
+        {
+            c.Text("DOCKING ASSIST", 28 * u, hy + 4 * u, hp, t.Text, TextAlign.Left, StyleKit.Mono);
+            float tx = 28 * u + c.TextWidth("DOCKING ASSIST", hp, StyleKit.Mono) + 14 * u;
+            if (s.LiveView)
+            {
+                float d = 8 * u;
+                c.Shape(HudShape.Circle, tx, hy + 4 * u + hp / 2 - d / 2, d, d, t.Main);
+                c.Text("LIVE", tx + d + 8 * u, hy + 7 * u, 15 * u, t.Main, TextAlign.Left, StyleKit.Mono);
+            }
+            float pairW = w - 2 * (28 * u) - 2 * Math.Max(bw, 380 * u) - 40 * u;
+            string pair = Fit(c, Pair(r), 16 * u, Math.Max(100 * u, pairW));
+            c.Text(pair, w / 2, hy + 7 * u, 16 * u, Label, TextAlign.Center, StyleKit.Mono);
+        }
 
         Rail(c, t, r, s, rail, u);
 

@@ -51,6 +51,24 @@ internal static class DockHelp
             "or until you're out of range (only on the way in), so you can fly off at full thrust.\n" +
             "- The dampener works within the PiP's pop-up range (Up by itself near a dock) of a dock, with or without a view up."),
 
+        ("DOCKING CONTROL (RADIO CALLS)",
+            "Air-traffic-control style radio calls for your own docking, in their own HUD panel, apart from the PiP. " +
+            "Flavour only: there's no real controller or traffic. Every call follows your own ship and the dock Docking Solutions picked, " +
+            "and nothing is sent, so other players hear nothing. \"Cleared to dock\" means your approach looks right, not that the way is clear.\n" +
+            "- Radio calls (Settings tab): Off, Panel, or Panel + chat (the lines also go into your chat, shown to you only). Or /dock atc on | off.\n" +
+            "- Call Control with the Call Control key (set it here), the toolbar's Docking Control: request docking, or /dock atc request. " +
+            "While docked, the same call asks for departure.\n" +
+            "- Ask by itself within: Control is called for you when a dock comes within that range, once per way in, never on the way out. " +
+            "All the way left: only when you call.\n" +
+            "- The station or ship answers by its grid name (Tycho Station Control); an unnamed one is Station Control or Ship Control.\n" +
+            "- The calls: approval with your connector and 10 m/s inside 100 m; reduce speed in the assist's red; cleared to dock within 40 m; " +
+            "go around if you pass the dock's face; a new berth if another connector is picked; docked; departure cleared; safe flight.\n" +
+            "- The panel fades 15 s after the last line. Move and size it in the Look tab's screen preview (drag it, or its corner square), " +
+            "in the PiP editor, or in Virtual Displays' HUD tab. It grows down to its box's height; when it's full, the oldest lines go first.\n" +
+            "- In the full-screen dock camera and full-screen Docking Assist, the latest call takes the header's place " +
+            "(the title and connector names) instead, so it covers neither the view nor the alignment readouts.\n" +
+            "- With Virtual Displays, the calls also show on its Comms console, on a DOCK channel."),
+
         ("SETTINGS PER SHIP",
             "Settings for (bottom left of the Settings tab) picks what you are changing:\n" +
             "- All ships (global): the settings every ship uses unless it has its own.\n" +
@@ -69,9 +87,10 @@ internal static class DockHelp
             "of each place. Sample picks the made-up approach it draws: Turning to face shows the turn cue, Lining up the " +
             "slide guidance, Final metres the last moments. Colours change the Classic style and the dock camera view; the " +
             "other styles keep their own.\n" +
-            "HUD LAYOUT sketches the screen: the PiP window in amber where it's set to go, the other Protogen Systems " +
-            "plugins' HUD panels in blue and the game's own HUD in grey, so you can keep them apart. Panels that only show " +
-            "for a while are dashed; faint ones are hidden right now. The PiP editor shows them too."),
+            "The big preview is your whole screen: the PiP in its style, and the Docking Control panel with made-up lines, at " +
+            "their real place and size. Drag one to move it, drag its corner square to size it. The other Protogen Systems plugins' HUD panels show in blue and the game's own HUD " +
+            "in grey, so you can keep them apart. Panels that only show for a while are dashed; faint ones are hidden right " +
+            "now. Virtual Displays' HUD tab can move the PiP too."),
 
         ("WHICH CONNECTORS",
             "Any connector block works, modded ones included.\n" +
@@ -94,6 +113,7 @@ internal static class DockHelp
             "Ctrl+Alt+D: this window.   V: pause / resume the full-screen dock camera.   F: leave it.\n" +
             "/dock on | off   /dock pip   /dock pip mouse   /dock mode cam | assist   /dock next | target\n" +
             "/dock steer on | off   /dock pip steer on | off   /dock damp auto | speed <m/s> | accel <m/s2> | off\n" +
+            "/dock atc on | off | request | auto on | off | range <m> | chat on | off   /dock atc help\n" +
             "/dock ship save | global   /dock quality <preset>   /dock help (all commands)"),
 
         ("IF SOMETHING'S WRONG",

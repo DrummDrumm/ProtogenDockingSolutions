@@ -133,6 +133,47 @@ so nothing extra goes to the server.
 - **The dampener's range** is the PiP's pop-up range (*Up by itself near a dock*, 50 m by default): it works while a
   free connector of yours is that close to a dock, whether or not the dock camera or PiP is up.
 
+## Docking Control (radio calls)
+
+![The Docking Control panel](Tests/preview-control-panel.png)
+
+Off by default. `/dock atc on`, the toolbar's **Docking Control: on / off**, or **Radio calls** in the settings window
+(Ctrl+Alt+D) adds air-traffic-control style radio
+calls to your own docking: you ask for docking, *Control* approves it and names your connector, and as you come in it
+says "reduce speed", "go around", "cleared to dock", "docked" and, when you ask, "departure cleared".
+
+It's flavour only. There's no real controller, queue or other traffic: every call follows your own ship and the dock
+Docking Solutions picked for it. "Cleared to dock" means your approach looks right, not that the way is clear. It runs on
+your PC only, sends nothing, and other players hear nothing.
+
+- **Call Control** with the toolbar's **Docking Control: request docking** (departure while docked), `/dock atc request`,
+  or a key you set (`/dock atc key Ctrl+Alt+R`). While docked, the same call asks for departure.
+- **By itself:** `/dock atc auto on` asks for docking as soon as a dock comes within Control's range (2000 m by default,
+  `/dock atc range <300-5000>`), once per way in and never on the way out.
+- **Who answers:** the dock's station or ship, by its grid name ("Tycho Station Control"); an unnamed grid is *Station
+  Control* or *Ship Control*. The connector is named as it's named in the game, without tags like `[Dock]`.
+- **The calls:**
+  - approval with the berth and the speed (10 m/s inside 100 m, the assist's safe speed);
+  - "reduce speed" when you're in the assist's red (at most once until you've been at a fine speed for 5 s);
+  - "cleared to dock" within 40 m;
+  - "go around" when you pass the dock's face (at most every 20 s);
+  - a new berth when Docking Solutions settles on another connector;
+  - "docked", "departure cleared" and "safe flight";
+  - "approach cancelled" when the dock is out of sight for 8 s or you fly well out of range.
+- **Where they show:** in their own HUD panel (move and size it in the settings window's Look tab); in the
+  full-screen dock camera and the full-screen Docking Assist, in the header in place of the title and the connector
+  names, so they cover neither the view nor the alignment readouts; in the chat with **Panel + chat**; and, with the
+  Virtual Displays plugin, on its Comms console's *DOCK* channel (other plugins and mods can read them through the API's
+  `ControlCalls`).
+
+![A call in the full-screen Docking Assist's header](Tests/preview-holo-full-radio.png)
+- **The panel** shows the last six lines in the theme's colours: yours dim, Control's in the text colour, green for
+  clearances and amber for warnings. It fades out 15 s after the last line. It's a HUD panel of its own, apart from the
+  PiP: move and size it in the settings window's Look tab (drag it in the screen preview, or its corner square), in the
+  PiP editor, or from Virtual Displays' HUD tab (it's reported to the other Protogen Systems plugins as *Docking
+  Control*). It grows down to its box's height; when it's full, the oldest lines go first. `/dock atc chat on` also puts
+  the lines in your chat, shown to you only.
+
 ## Settings per ship
 
 The settings window's **Settings for** box (bottom left) picks what you are changing:
@@ -225,6 +266,7 @@ Pick by hand with **Dock: next connector of yours** and **Dock: next dock to aim
 | `/dock damp on \| off \| speed <m/s> \| accel <m/s2>` | the docking dampener and its limits |
 | `/dock ship [save \| global]` | this ship's own settings, or the global ones |
 | `/dock lcdcam on \| off` | the live dock camera picture on Docking Assist LCDs |
+| `/dock atc on \| off \| request \| auto on\|off \| range <m> \| chat on\|off \| key <keys> \| clear` | Docking Control radio calls (see above); `/dock atc help` lists them |
 | `/dock quality performance \| balanced \| quality \| ultra \| next` | the quality preset (above) |
 | `/dock pip fps`, `res`, `effects` | one quality value by hand (`custom`) |
 | `/dock theme amber \| cyan \| green \| white \| auto \| file` | colours; `auto` follows a theme another plugin hands over |
@@ -244,18 +286,24 @@ New with the PiP:
 - **Dock Camera: camera view / Docking Assist (full screen)** (shows Cam or Asst)
 - **Docking: next quality preset** (shows Perf, Bal, Qual, Ultra or Cust)
 
+New with Docking Control:
+- **Docking Control: on / off** (shows ATC or Off)
+- **Docking Control: request docking (departure while docked)** (shows Call)
+
 ## Settings
 
 **Settings window:** Pulsar's **Config** button for the plugin, or **Ctrl+Alt+D** in game, opens a window with the
 dock camera's and the PiP's view, the PiP's corner, size and shape, the quality preset, the LCD camera, the dock and
-ignore tags, and the search range. Changes apply at once and are saved when the window closes; **Defaults** puts them
+ignore tags, the search range, and Docking Control (radio calls, asking by itself, the call key). Changes apply at once and are saved when the window closes; **Defaults** puts them
 all back (the dock camera's spot per connector is kept). The **Look** tab has the Docking Assist's styles (everywhere,
-and for full screen, the PiP and LCDs) and the colours, next to a preview of each place drawn from a made-up approach
-(*Turning to face*, *Lining up* or *Final metres*); it changes as you pick. Under the controls, **HUD layout** sketches
-the screen: the PiP window in amber where it's set to go, the HUD panels of the other Protogen Systems plugins you run
-(Virtual Displays, Suit HUD and so on) in blue, and the game's own HUD (toolbar, status, chat and so on) in grey, so you
-can keep them apart. Panels that only show for a while, like this PiP or another plugin's camera window, are dashed;
-faint ones are hidden right now. The PiP editor shows the same outlines. The **Help** tab has brief instructions
+and for full screen, the PiP and LCDs) and the colours, next to previews drawn from a made-up approach (*Turning to
+face*, *Lining up* or *Final metres*); they change as you pick. The big preview is your whole screen: the PiP is drawn
+in its style at its real place and size, as it looks when it's up. Drag it to move it and drag its corner square to
+size it; the change is kept like any other setting. Around it, the HUD panels of the other Protogen Systems plugins you
+run (Virtual Displays, Suit HUD and so on) show in blue and the game's own HUD (toolbar, status, chat and so on) in grey,
+so you can keep them apart. Panels that only show for a while, like another plugin's camera window, are dashed; faint
+ones are hidden right now. Below it are the full-screen view and an LCD. Virtual Displays' HUD tab can move and resize
+the PiP too. The PiP editor shows the same outlines. The **Help** tab has brief instructions
 and explanations for every feature. Everything is also in the file:
 
 `%AppData%\SpaceEngineers\Storage\ProtogenDockingSolutions\DockingSolutions.ini`. Saving the file reloads it in game.
@@ -298,6 +346,13 @@ A ship with its own settings uses `Ships\<ship name>.ini` in that folder instead
 | `CamMode` | `cam` | the full-screen dock camera: `cam` = camera view with guidance; `assist` = the Docking Assist with the live picture |
 | `AssistStyle` | `holo` | the Docking Assist's look: `holo`, `tactical`, `bracket`, `glass`, `radial` or `classic` |
 | `FullStyle`, `PipStyle`, `LcdStyle` | (empty) | a look for the full-screen dock camera / the PiP / the LCDs only; empty = `AssistStyle`. An LCD's Custom Data line `DockStyle=<style>` beats `LcdStyle` for that LCD |
+| `Atc` | `off` | Docking Control: radio calls for your own docking (flavour only) |
+| `AtcAuto` | `off` | Control asks for docking by itself when a dock comes within `AtcRange` |
+| `AtcRange` | `2000` | how far Control answers, 300-5000 m |
+| `AtcChat` | `off` | Control's lines also go into your chat (shown to you only) |
+| `AtcKey` | *(none)* | a key that calls Control, e.g. `Ctrl+Alt+R` |
+| `AtcX`, `AtcY`, `AtcWidth`, `AtcHeight` | `1.5`, `43`, `30`, `22` | the Control panel's box: left edge, top, width and height, in % of the screen; while the PiP window is up, the panel slides clear of it (below, else above, else beside it) |
+| `AtcSeconds` | `15` | how long the panel stays after the last line (3-120 s) |
 
 ## API for other plugins and mods
 
@@ -337,6 +392,7 @@ dock.Unload();                            // UnloadData
 | `DrawAssist(...)`, `DrawOverlay(...)` | the pictures as LCD sprites; pass the surface to measure text exactly, or none for HUD pixels |
 | `SetTheme(dict)` | hand over your colours (`Main`… as `Color`, `Vector4` or `"r,g,b"`, plus `Font`, `NumberFont`); `null` = back to the player's |
 | `GetOffset(connector)`, `SetOffset(connector, v)` | the dock camera's spot per connector (X forward, Y up, Z right) |
+| `ControlOn()`, `ControlCalls(since)` | Docking Control is on; its radio calls numbered after `since` (the last 40): number, speaker, text, level (0 normal, 1 good, 2 warning), said by you, UTC time. Virtual Displays' Comms console shows them |
 
 Load order doesn't matter: the client asks on `Load` and the plugin answers then, and it also announces itself when
 the world loads. New entries may be added; `Version` changes only for breaking changes.
@@ -348,6 +404,10 @@ and steps its screens aside while the full-screen dock camera is up. Other plugi
 (`/dock theme auto`).
 
 ## Changes
+
+**Unreleased**
+- **Docking Control:** air-traffic-control style radio calls for your own docking (request, approval with your berth,
+  reduce speed, go around, cleared to dock, docked, departure cleared), in a small HUD panel. Off by default; flavour only, sends nothing.
 
 **1.3.2**
 - Settings window: each slider makes room for its longest value, so *Until out of range* (Dampener pause after

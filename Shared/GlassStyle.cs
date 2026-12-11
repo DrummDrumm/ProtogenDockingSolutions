@@ -78,6 +78,20 @@ public static class GlassStyle
         // top: title, the pair, the phase
         float ty = 24 * u, th = 46 * u;
         float tp = 18 * u, lp = 14 * u, dot = 9 * u;
+        float pp = 16 * u;
+        float phw = c.TextWidth(phase, pp, StyleKit.Mono) + 44 * u;
+        var pcard = new Box(w - m - phw, ty, phw, th);
+        Card(c, pcard, 9 * u, PhaseFill(t, level, s), default, 0);
+        c.Text(phase, pcard.CX, pcard.CY - pp / 2, pp, Ink, TextAlign.Center, StyleKit.Mono);
+        if (s.Radio != null)
+        {
+            // a Docking Control call: one card from the left edge to the phase card, in place of the title and the pair
+            var radioCard = new Box(m, ty, pcard.X - 16 * u - m, th);
+            GlassCard(c, t, radioCard, u, 9);
+            StyleKit.RadioLine(c, t, s, radioCard.X + 22 * u, radioCard.R - 22 * u, radioCard.CY - 9 * u, 18 * u, StyleKit.Mono);
+        }
+        else
+        {
         float tw = dot + 14 * u + c.TextWidth("DOCKING ASSIST", tp, StyleKit.Mono) + (s.LiveView ? 14 * u + c.TextWidth("LIVE", lp, StyleKit.Mono) : 0);
         var tc = new Box(m, ty, tw + 40 * u, th);
         GlassCard(c, t, tc, u, 9);
@@ -85,12 +99,6 @@ public static class GlassStyle
         float x = tc.X + 20 * u + dot + 14 * u;
         c.Text("DOCKING ASSIST", x, tc.CY - tp / 2, tp, t.Text, TextAlign.Left, StyleKit.Mono);
         if (s.LiveView) c.Text("LIVE", x + c.TextWidth("DOCKING ASSIST", tp, StyleKit.Mono) + 14 * u, tc.CY - lp / 2, lp, t.Main, TextAlign.Left, StyleKit.Mono);
-
-        float pp = 16 * u;
-        float phw = c.TextWidth(phase, pp, StyleKit.Mono) + 44 * u;
-        var pcard = new Box(w - m - phw, ty, phw, th);
-        Card(c, pcard, 9 * u, PhaseFill(t, level, s), default, 0);
-        c.Text(phase, pcard.CX, pcard.CY - pp / 2, pp, Ink, TextAlign.Center, StyleKit.Mono);
 
         float room = Math.Min(w - 2 * Math.Max(tc.R, w - pcard.X) - 40 * u, 900 * u);
         if (room > 120 * u)
@@ -101,6 +109,7 @@ public static class GlassStyle
             var pc2 = new Box(w / 2 - pw / 2, ty, pw, th);
             GlassCard(c, t, pc2, u, 9);
             c.Text(pair, pc2.CX, pc2.CY - pp / 2, pp, t.Text, TextAlign.Center, StyleKit.Mono);
+        }
         }
 
         // bottom left: the offset scope

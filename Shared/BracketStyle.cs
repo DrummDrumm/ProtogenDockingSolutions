@@ -111,8 +111,12 @@ public static class BracketStyle
 
         // header
         float hy = 18 * u, hh = 40 * u;
-        float bw = CutBadge(c, "DOCKING ASSIST", m, hy + (hh - 31 * u) / 2, 15 * u, 18 * u, 8 * u, t.Main, t.Background, false, 8 * u);
-        float x = m + bw + 24 * u;
+        // a Docking Control call takes the whole strip (the DOCKING ASSIST badge, LIVE, the rule, the pair) while it's up
+        float bw = s.Radio != null ? 0 : CutBadge(c, "DOCKING ASSIST", m, hy + (hh - 31 * u) / 2, 15 * u, 18 * u, 8 * u, t.Main, t.Background, false, 8 * u);
+        float x = s.Radio != null ? m : m + bw + 24 * u;
+        if (StyleKit.RadioLine(c, t, s, x, w - m, hy + (hh - 18 * u) / 2, 18 * u, StyleKit.Mono)) { }
+        else
+        {
         if (s.LiveView)
         {
             float sq = 9 * u;
@@ -129,6 +133,7 @@ public static class BracketStyle
         {
             int fn = 16;
             for (int i = 0; i < fn; i++) c.Rect(x + lineW * i / fn, hy + hh / 2, lineW / fn + 0.5f, hair, t.Main.WithAlpha(0.6f * (1 - (i + 0.5f) / fn)));
+        }
         }
 
         // the panels: next step, offset, align / roll, range, closing

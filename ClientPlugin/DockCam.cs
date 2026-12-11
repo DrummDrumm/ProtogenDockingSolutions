@@ -386,6 +386,7 @@ internal static class DockCam
             // Docking Assist mode: the PiP draws it across the screen (DockPip.Draw); the reading above still feeds /dock
             if (DockConfig.Current.CamMode == "assist") return;
             sprites.Clear();
+            DockControlRun.SetRadio(screen);
             DockCamRenderer.Draw(canvas.Begin(sprites, Vector2.Zero), DockConfig.Theme, reading, screen, w, h);
             HudSprites.Draw(sprites, new Vector2(full.Left, full.Top));
         }

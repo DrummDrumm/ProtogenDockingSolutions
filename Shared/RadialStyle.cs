@@ -179,15 +179,19 @@ public static class RadialStyle
 
         // header
         float tp = 20 * u, lp = 14 * u;
-        c.Text("DOCKING ASSIST", 32 * u, 26 * u, tp, t.Text, TextAlign.Left, StyleKit.Mono);
-        if (s.LiveView)
+        // a Docking Control call takes the header line (title, LIVE, the pair) while it's up
+        if (!StyleKit.RadioLine(c, t, s, 32 * u, w - 32 * u, 27 * u, 19 * u, StyleKit.Mono))
         {
-            float lx = 32 * u + c.TextWidth("DOCKING ASSIST", tp, StyleKit.Mono) + 16 * u, dot = 8 * u;
-            c.Shape(HudShape.Circle, lx, 26 * u + tp / 2 - dot / 2, dot, dot, t.Main);
-            c.Text("LIVE", lx + dot + 8 * u, 26 * u + (tp - lp) / 2, lp, t.Main, TextAlign.Left, StyleKit.Mono);
+            c.Text("DOCKING ASSIST", 32 * u, 26 * u, tp, t.Text, TextAlign.Left, StyleKit.Mono);
+            if (s.LiveView)
+            {
+                float lx = 32 * u + c.TextWidth("DOCKING ASSIST", tp, StyleKit.Mono) + 16 * u, dot = 8 * u;
+                c.Shape(HudShape.Circle, lx, 26 * u + tp / 2 - dot / 2, dot, dot, t.Main);
+                c.Text("LIVE", lx + dot + 8 * u, 26 * u + (tp - lp) / 2, lp, t.Main, TextAlign.Left, StyleKit.Mono);
+            }
+            string pair = has ? r.Mine.ToUpperInvariant() + "  >  " + r.Target.ToUpperInvariant() : Pair(r);
+            c.Text(Fit(c, pair, 16 * u, w * 0.45f), w - 32 * u, 28 * u, 16 * u, t.Text, TextAlign.Right, StyleKit.Mono);
         }
-        string pair = has ? r.Mine.ToUpperInvariant() + "  >  " + r.Target.ToUpperInvariant() : Pair(r);
-        c.Text(Fit(c, pair, 16 * u, w * 0.45f), w - 32 * u, 28 * u, 16 * u, t.Text, TextAlign.Right, StyleKit.Mono);
 
         PhasePill(c, t, phase, level, s, cx, cy - 300 * k - 72 * u, 15 * u, u, true);
 

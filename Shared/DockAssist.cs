@@ -141,7 +141,10 @@ public static class DockAssistRenderer
     private static void Header(ICanvas c, DockTheme t, DockReading r, DockScreen s, Box b, float k, string phase, HudColor pc, int level)
     {
         float tp = Px(15, k, 12), sp = Px(11, k, 9);
-        c.Text(s.Title, b.X + 2 * k, b.Y, tp, t.Main, TextAlign.Left, L.Mono);
+        var radio = s.Full ? s.Radio : null;
+        float ra = Math.Max(0, Math.Min(1, s.RadioAlpha));
+        if (radio != null) c.Text(StyleKit.FitTo(c, radio.Speaker.ToUpperInvariant(), tp, b.W * 0.6f, L.Mono), b.X + 2 * k, b.Y, tp, (radio.Pilot ? t.Dim : t.Main).WithAlpha(ra), TextAlign.Left, L.Mono);
+        else c.Text(s.Title, b.X + 2 * k, b.Y, tp, t.Main, TextAlign.Left, L.Mono);
         // the phase badge, top right; blinks when it wants you to act
         float bp = Px(13, k, 11), bw = c.TextWidth(phase, bp, L.Mono) + 16 * k, bh = bp + 6 * k;
         float bx = b.X + b.W - bw;
@@ -160,7 +163,13 @@ public static class DockAssistRenderer
         string pair = r == null || r.Mine.Length == 0 ? "NO CONNECTOR ON THIS SHIP"
             : r.HasTarget ? r.Mine.ToUpperInvariant() + "  >  " + r.Target.ToUpperInvariant() + (r.TargetGrid.Length > 0 ? "  (" + r.TargetGrid.ToUpperInvariant() + ")" : "")
             : r.Mine.ToUpperInvariant() + "  >  NO DOCK IN RANGE";
-        c.Text(Fit(c, pair, sp, b.W - 4 * k), b.X + 2 * k, b.Y + tp + 4 * k, sp, t.Text.WithAlpha(0.75f), TextAlign.Left, L.Mono);
+        // a Docking Control call (full screen) takes the pair's line while it's up
+        if (radio != null)
+        {
+            float rp = Math.Max(sp, Px(13, k, 10));
+            c.Text(StyleKit.FitTo(c, radio.Text, rp, b.W - 4 * k, L.Mono), b.X + 2 * k, b.Y + tp + 3 * k, rp, StyleKit.RadioColor(t, radio).WithAlpha(ra), TextAlign.Left, L.Mono);
+        }
+        else c.Text(Fit(c, pair, sp, b.W - 4 * k), b.X + 2 * k, b.Y + tp + 4 * k, sp, t.Text.WithAlpha(0.75f), TextAlign.Left, L.Mono);
         if (L.Sleek) Hairline(c, b.X, b.Y + b.H - 1, b.W, t.Main, 0.3f, k);
         else c.Rect(b.X, b.Y + b.H - Math.Max(1, k), b.W, Math.Max(1, k), t.Main.WithAlpha(0.35f));
     }

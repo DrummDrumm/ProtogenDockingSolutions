@@ -195,6 +195,36 @@ public static class StyleKit
         return bw;
     }
 
+    /// <summary>
+    /// Docking Control's latest call (DockScreen.Radio) on one line from x0 to x1, top at y: the speaker in the main colour,
+    /// then the call, coloured by its level, made smaller (to 72%) and then cut to fit. False when there's no call to show.
+    /// </summary>
+    public static bool RadioLine(ICanvas c, DockTheme t, DockScreen s, float x0, float x1, float y, float px, bool mono)
+    {
+        var l = s?.Radio;
+        if (l == null || x1 - x0 < 60) return false;
+        float a = Math.Max(0, Math.Min(1, s.RadioAlpha));
+        string head = l.Speaker.ToUpperInvariant() + ":  ";
+        float p = px, room = x1 - x0;
+        float need = c.TextWidth(head + l.Text, p, mono);
+        if (need > room) p = Math.Max(px * 0.72f, px * room / need);
+        float hw = c.TextWidth(head, p, mono);
+        c.Text(head, x0, y + (px - p) / 2, p, (l.Pilot ? t.Dim : t.Main).WithAlpha(a), TextAlign.Left, mono);
+        c.Text(FitTo(c, l.Text, p, room - hw, mono), x0 + hw, y + (px - p) / 2, p, RadioColor(t, l).WithAlpha(a), TextAlign.Left, mono);
+        return true;
+    }
+
+    /// <summary>A call's colour: yours dim, warnings amber, clearances green, the rest the text colour.</summary>
+    public static HudColor RadioColor(DockTheme t, ControlLine l) => l.Pilot ? t.Text.WithAlpha(0.7f) : l.Level == 2 ? t.Warn : l.Level == 1 ? t.Good : t.Text;
+
+    /// <summary>Text cut to a width with "...", measured in the given font.</summary>
+    public static string FitTo(ICanvas c, string text, float px, float width, bool mono)
+    {
+        if (string.IsNullOrEmpty(text) || c.TextWidth(text, px, mono) <= width) return text;
+        while (text.Length > 4 && c.TextWidth(text + "...", px, mono) > width) text = text.Substring(0, text.Length - 1);
+        return text + "...";
+    }
+
     /// <summary>Text cut to a width with "...".</summary>
     public static string Fit(ICanvas c, string text, float px, float width)
     {

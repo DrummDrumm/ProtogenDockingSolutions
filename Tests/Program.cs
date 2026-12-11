@@ -21,6 +21,8 @@ internal static partial class Program
         SettingsTests();
         PipTests();
         DrawTests();
+        ControlTests(root);
+        RadioStyleTests(root);
         Console.WriteLine(fails == 0 ? "All passed." : fails + " failed.");
         return fails == 0 ? 0 : 1;
     }

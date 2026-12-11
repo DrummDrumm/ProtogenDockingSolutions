@@ -115,7 +115,7 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
                 originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER) { ColorMask = new Vector4(1f, 0.55f, 0.3f, 1) });
             y += RowH * 0.45f;
         }
-        KeyRow("Steer on / off key", "A key that switches steering from the camera for the view that's up (full screen, else the PiP; neither: both); with Auto, off and back on for this dock. " +
+        KeyRow("Steer on / off key", () => DockConfig.Current.SteerKey, k => Set(x => x.SteerKey = k), "A key that switches steering from the camera for the view that's up (full screen, else the PiP; neither: both); with Auto, off and back on for this dock. " +
             "Click, then press the key with any Ctrl / Alt / Shift. Backspace or Delete = no key, Esc = keep it. The key still does its normal job in the game too, so pick a free one.");
         // all the way left = off; otherwise the speed limit
         // square-root scales, so the small values used for docking are easy to set and the large ones are still there
@@ -143,6 +143,18 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         });
         Check("Live camera on LCDs", "Docking Assist LCDs show the live dock camera under the assist (off = the drawn view only, no rendering cost).",
             s.LcdFeed, v => Set(x => x.LcdFeed = v));
+
+        Section("DOCKING CONTROL");
+        Combo("Radio calls", "Air-traffic-control style calls for your own docking: you ask for docking, Control approves it and names your connector, " +
+            "then reduce speed, go around, cleared to dock, docked and departure cleared. Flavour only: no real traffic, nothing is sent (/dock atc).\n" +
+            "Panel + chat: the lines also go into your chat, shown to you only.",
+            new[] { "Off", "Panel", "Panel + chat" }, !s.Atc ? 0 : s.AtcChat ? 2 : 1, i => { Set(x => { x.Atc = i > 0; x.AtcChat = i == 2; }); if (i == 0) DockControlRun.Control.Reset(); });
+        // all the way left = Control waits for your call; otherwise it asks by itself within that range
+        Slider("Ask by itself within", s.AtcAuto ? s.AtcRange : DockSettings.AtcRangeMin - 100, DockSettings.AtcRangeMin - 100, DockSettings.AtcRangeMax,
+            v => { float m = AtcRangeAt(v); Set(x => { x.AtcAuto = m >= DockSettings.AtcRangeMin; if (x.AtcAuto) x.AtcRange = m; }); },
+            v => AtcRangeAt(v) < DockSettings.AtcRangeMin ? "Off (call it)" : AtcRangeAt(v).ToString("0", CultureInfo.InvariantCulture) + " m");
+        KeyRow("Call Control key", () => DockConfig.Current.AtcKey, k => Set(x => x.AtcKey = k), "A key that calls Control: asks for docking, or departure while docked. " +
+            "The toolbar's Docking Control: request docking does the same. Click, then press the key with any Ctrl / Alt / Shift. Backspace or Delete = no key, Esc = keep it.");
 
         // ---- right column
         Column(0.03f, 0.25f, 0.17f, top);
@@ -207,16 +219,23 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         Note("Turning to face shows the turn cue: the diamond by the");
         Note("crosshair points the way to turn.");
 
-        Section("HUD LAYOUT");
-        sketchTop = y - RowH * 0.45f;
-        sketchLeft = labelX;
-        sketchRight = controlX + controlW;
+        Section("ON THE HUD");
+        Note("The big preview is your whole screen: the PiP and");
+        Note("the Docking Control panel show where and how big");
+        Note("they'll be when they're up. Drag one to move it,");
+        Note("drag its corner square to size it.");
+        Note("Blue: other plugins' panels. Grey: the game's HUD.");
+        Note("Dashed: only up for a while. Faint: hidden now.");
     }
 
     /// <summary>Where the Look tab's previews start (the top of its columns).</summary>
     private float lookTop;
-    /// <summary>The Look tab's screen sketch: its top and sides (normalized, from the window's centre).</summary>
-    private float sketchTop, sketchLeft, sketchRight;
+    /// <summary>The Look tab's HUD preview on screen (pixels), for dragging the PiP in it; zero width until drawn.</summary>
+    private RectangleF hudBox;
+    private bool pipDragging, pipResizing, ctrlDragging, ctrlResizing;
+    private Vector2 pipGrab;
+    /// <summary>The Docking Control panel's made-up lines for the preview (times just before 0).</summary>
+    private static List<ControlLine> ctrlSample;
     private readonly List<VRage.Game.GUI.TextPanel.MySprite> previewSprites = new List<VRage.Game.GUI.TextPanel.MySprite>();
     private readonly SpriteListCanvas previewCanvas = new SpriteListCanvas();
 
@@ -240,56 +259,168 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         float ax = tl.X, ay = tl.Y, aw = br.X - tl.X, ah = br.Y - tl.Y;
         if (aw < 100 || ah < 100) return;
         float lh = Math.Max(14, ah * 0.04f), gap = lh * 0.6f;
-        // the full screen picture on top, the PiP and a square LCD side by side below
-        float fw = aw, fh = fw * 9 / 16;
-        if (fh > ah * 0.56f) { fh = ah * 0.56f; fw = fh * 16 / 9; }
+        // the whole screen on top, at its own shape, with the PiP in it; the full-screen view and a square LCD below
+        var full = MyGuiManager.GetFullscreenRectangle();
+        float aspect = full.Width > 0 && full.Height > 0 ? (float)full.Width / full.Height : 16 / 9f;
+        float fw = aw, fh = fw / aspect;
+        if (fh > ah * 0.6f) { fh = ah * 0.6f; fw = fh * aspect; }
         float rowY = ay + lh + fh + gap, rh = ay + ah - rowY - lh;
         float lcd = Math.Max(40, Math.Min(rh, aw * 0.36f));
         float pw = Math.Min(aw - lcd - gap, rh * 16 / 9), ph = pw * 9 / 16;
         var set = DockConfig.Current;
         var r = DockSample.Reading(Math.Max(0, Math.Min(DockSample.Names.Length - 1, sample)));
         double time = Environment.TickCount / 1000.0;
-        Preview("full", "Full screen", set, r, ax + (aw - fw) / 2, ay, fw, fh, lh, time);
-        Preview("pip", "PiP", set, r, ax, rowY, pw, ph, lh, time);
+        Hud(set, r, ax + (aw - fw) / 2, ay, fw, fh, lh, time);
+        Preview("full", "Full screen", set, r, ax, rowY, pw, ph, lh, time);
         Preview("lcd", "LCD", set, r, ax + aw - lcd, rowY, lcd, lcd, lh, time);
-        Sketch(set, bottom);
+    }
+
+    private static readonly List<RectangleF> pipLabel = new List<RectangleF>();
+
+    /// <summary>The PiP in the HUD preview at (x, y), w x h pixels, and its resize square (the corner away from its anchor).</summary>
+    private static (RectangleF Pip, RectangleF Handle) PipInBox(DockSettings set, RectangleF box)
+    {
+        var full = MyGuiManager.GetFullscreenRectangle();
+        var (rx, ry, rw, rh) = DockPipLayout.Rect(set, full.Width, full.Height);
+        float k = box.Width / full.Width;
+        var pip = new RectangleF(box.X + rx * k, box.Y + ry * k, rw * k, rh * k);
+        float hs = Math.Max(8, Math.Min(pip.Width, pip.Height) * 0.14f);
+        string c = DockPipLayout.NormCorner(set.PipCorner) ?? "tr";
+        float hx = c[1] == 'l' ? pip.Right - hs : pip.X, hy = c[0] == 't' ? pip.Bottom - hs : pip.Y;
+        return (pip, new RectangleF(hx, hy, hs, hs));
+    }
+
+    /// <summary>The Docking Control panel's box in the HUD preview, and its resize square (bottom right).</summary>
+    private static (RectangleF Box, RectangleF Handle) ControlInBox(DockSettings set, RectangleF box)
+    {
+        var full = MyGuiManager.GetFullscreenRectangle();
+        var (rx, ry, rw, rh) = ControlLayout.Placed(set, full.Width, full.Height, full.Height / 1080f);
+        float k = box.Width / full.Width;
+        var r = new RectangleF(box.X + rx * k, box.Y + ry * k, rw * k, rh * k);
+        float hs = Math.Max(8, Math.Min(r.Width, r.Height) * 0.14f);
+        return (r, new RectangleF(r.Right - hs, r.Bottom - hs, hs, hs));
     }
 
     /// <summary>
-    /// The screen in miniature under the Look tab's controls: Docking's PiP window where it sits now (amber), and the other
-    /// Protogen Systems plugins' HUD panels as blue outlines (from the shared HUD areas, in game), so you can see what overlaps.
+    /// The whole screen in miniature: the PiP and the Docking Control panel exactly as they look when they're up (their
+    /// style, the sample approach, a made-up radio exchange), at their real place and size, each with a resize square;
+    /// the other plugins' HUD panels in blue and the game's HUD in grey.
     /// </summary>
-    private static readonly List<RectangleF> pipLabel = new List<RectangleF>();
-
-    private void Sketch(DockSettings set, float bottom)
+    private void Hud(DockSettings set, DockReading r, float x, float y, float w, float h, float lh, double time)
     {
-        var tl = MyGuiManager.GetScreenCoordinateFromNormalizedCoordinate(m_position + new Vector2(sketchLeft, sketchTop));
-        var br = MyGuiManager.GetScreenCoordinateFromNormalizedCoordinate(m_position + new Vector2(sketchRight, bottom - ButtonH - 0.06f));
         var full = MyGuiManager.GetFullscreenRectangle();
-        if (full.Width <= 0 || full.Height <= 0) return;
-        float aw = br.X - tl.X, ah = br.Y - tl.Y, aspect = (float)full.Width / full.Height;
-        float w = aw, h = w / aspect;
-        if (h > ah) { h = ah; w = h * aspect; }
-        if (w < 60 || h < 34) return;
-        float x = tl.X, y = tl.Y;
+        if (full.Width <= 0 || full.Height <= 0 || w < 60 || h < 34) { hudBox = default; return; }
+        hudBox = new RectangleF(x, y + lh, w, h);
+        string style = DockStyles.For(set, "pip", null);
+        var (pip, handle) = PipInBox(set, hudBox);
+        var (ctrl, ctrlHandle) = ControlInBox(set, hudBox);
+        float px = Math.Max(10, h * 0.04f);
         previewSprites.Clear();
         var c = previewCanvas.Begin(previewSprites, Vector2.Zero);
-        c.Rect(0, 0, w, h, new HudColor(12, 16, 22));
-        var edge = new HudColor(90, 90, 90);
-        c.Rect(0, 0, w, 1, edge); c.Rect(0, h - 1, w, 1, edge); c.Rect(0, 0, 1, h, edge); c.Rect(w - 1, 0, 1, h, edge);
-        float px = Math.Max(10, h * 0.065f);
-        // the PiP, where it's set to go; its label's spot is kept clear of the others' labels
-        var (rx, ry, rw, rh) = DockPipLayout.Rect(set, full.Width, full.Height);
-        float sx = rx / full.Width * w, sy = ry / full.Height * h, sw = rw / full.Width * w, sh = rh / full.Height * h;
+        c.Text("On the HUD  -  PiP: " + DockStyles.Title(style), 0, 0, lh * 0.8f, new HudColor(255, 190, 90), TextAlign.Left, false);
+        c.Rect(0, lh, w, h, new HudColor(12, 16, 22));
         pipLabel.Clear();
-        pipLabel.Add(new RectangleF(sx + 2, sy + 1, c.TextWidth("PiP", px, false) + 6, px + 4));
-        DockHudAreas.DrawOthers(c, 0, 0, w, h, px, pipLabel);
-        var amber = new HudColor(255, 176, 0);
-        DockHudAreas.Dashed(c, sx, sy, sw, sh, 2, 6, amber); // dashed: it's only up for a while
-        c.Text("PiP", sx + 4, sy + 3, px, amber, TextAlign.Left, false);
-        if (DockHudAreas.Others().Count == 0)
-            c.Text("No other HUD panels to show.", w / 2, h - px - 4, px * 0.9f, new HudColor(170, 170, 170), TextAlign.Center, false);
+        pipLabel.Add(new RectangleF(pip.X - x, pip.Y - y, pip.Width, pip.Height));
+        pipLabel.Add(new RectangleF(ctrl.X - x, ctrl.Y - y, ctrl.Width, ctrl.Height));
+        DockHudAreas.DrawOthers(c, 0, lh, w, h, px, pipLabel);
         HudSprites.Draw(previewSprites, new Vector2(x, y));
+        // the PiP's own picture, as it draws on the HUD
+        var sub = new List<VRage.Game.GUI.TextPanel.MySprite>();
+        var pc = previewCanvas.Begin(sub, Vector2.Zero);
+        pc.Rect(0, 0, pip.Width, pip.Height, HudColor.Black);
+        DockSample.Draw(pc, style, DockConfig.Theme, r, false, pip.Width, pip.Height, time);
+        HudSprites.Draw(sub, new Vector2(pip.X, pip.Y));
+        // the Docking Control panel, as it draws on the HUD (dimmer while Control is off)
+        sub.Clear();
+        var cc = previewCanvas.Begin(sub, Vector2.Zero);
+        var fullRect = MyGuiManager.GetFullscreenRectangle();
+        float ck = fullRect.Height / 1080f * (hudBox.Width / fullRect.Width);
+        ControlPanel.Draw(cc, ctrlSample ?? (ctrlSample = ControlPanel.Sample(0)), DockConfig.Theme, 0, 1000, ctrl.Width, ck, ctrl.Height);
+        if (!set.Atc) for (int i = 0; i < sub.Count; i++) { var sp = sub[i]; if (sp.Color.HasValue) sp.Color = sp.Color.Value * 0.45f; sub[i] = sp; }
+        HudSprites.Draw(sub, new Vector2(ctrl.X, ctrl.Y));
+        previewSprites.Clear();
+        var f = previewCanvas.Begin(previewSprites, Vector2.Zero);
+        var edge = new HudColor(90, 90, 90);
+        DockHudAreas.Outline(f, x, y + lh, w, h, 1, edge);
+        var amber = new HudColor(255, 176, 0);
+        bool hot = pipDragging || pipResizing || pip.Contains(MouseAt());
+        DockHudAreas.Outline(f, pip.X, pip.Y, pip.Width, pip.Height, hot ? 2 : 1, amber.WithAlpha(hot ? 1f : 0.6f));
+        f.Rect(handle.X, handle.Y, handle.Width, handle.Height, amber.WithAlpha(hot ? 1f : 0.7f));
+        // the Control panel's box (dashed: it's only up while there are lines), with its resize square
+        bool chot = ctrlDragging || ctrlResizing || (!hot && ctrl.Contains(MouseAt()));
+        DockHudAreas.Dashed(f, ctrl.X, ctrl.Y, ctrl.Width, ctrl.Height, chot ? 2 : 1, 5, amber.WithAlpha(chot ? 1f : 0.6f));
+        f.Rect(ctrlHandle.X, ctrlHandle.Y, ctrlHandle.Width, ctrlHandle.Height, amber.WithAlpha(chot ? 1f : 0.7f));
+        if (!set.Atc && ctrl.Height > px + 8)
+            f.Text("Docking Control (off)", ctrl.X + 4, ctrl.Bottom - px - 4, px, amber.WithAlpha(0.8f), TextAlign.Left, false);
+        HudSprites.Draw(previewSprites, Vector2.Zero);
+    }
+
+    private static Vector2 MouseAt() => MyGuiManager.GetScreenCoordinateFromNormalizedCoordinate(MyGuiManager.MouseCursorPosition);
+
+    /// <summary>Dragging the PiP or the Docking Control panel in the Look tab's HUD preview; true while the mouse is busy with it.</summary>
+    private bool HudInput()
+    {
+        var input = MyInput.Static;
+        if (tab != 1 || hudBox.Width <= 0 || input == null) { pipDragging = pipResizing = ctrlDragging = ctrlResizing = false; return false; }
+        if (ControlInput(input)) return true;
+        var full = MyGuiManager.GetFullscreenRectangle();
+        if (full.Width <= 0 || full.Height <= 0) return false;
+        float k = hudBox.Width / full.Width;
+        var mouse = MouseAt();
+        var set = DockConfig.Current;
+        var (pip, handle) = PipInBox(set, hudBox);
+        if (pipDragging || pipResizing)
+        {
+            if (!input.IsLeftMousePressed()) { pipDragging = pipResizing = false; return true; }
+            if (pipDragging)
+            {
+                var at = mouse - pipGrab;
+                Set(s => DockPipLayout.Place(s, (at.X - hudBox.X) / k, (at.Y - hudBox.Y) / k, pip.Width / k, pip.Height / k, full.Width, full.Height));
+            }
+            else
+            {
+                // the square on the corner away from the anchor: height follows the mouse, the shape stays
+                string c = DockPipLayout.NormCorner(set.PipCorner) ?? "tr";
+                float newH = c[0] == 't' ? mouse.Y - pip.Y : pip.Bottom - mouse.Y;
+                Set(s => s.PipSize = DockPipLayout.Clamp((float)Math.Round(newH / hudBox.Height * 100, 1), DockPipLayout.MinSize, DockPipLayout.MaxSize));
+            }
+            return true;
+        }
+        if (input.IsNewLeftMousePressed() && pip.Contains(mouse) && !ctrlDragging)
+        {
+            var grow = new RectangleF(handle.X - 3, handle.Y - 3, handle.Width + 6, handle.Height + 6);
+            if (grow.Contains(mouse)) pipResizing = true;
+            else { pipDragging = true; pipGrab = mouse - new Vector2(pip.X, pip.Y); }
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Dragging the Docking Control panel's box: anywhere inside moves it, the bottom-right square sizes it.</summary>
+    private bool ControlInput(IMyInput input)
+    {
+        var full = MyGuiManager.GetFullscreenRectangle();
+        if (full.Width <= 0 || full.Height <= 0) return false;
+        float k = hudBox.Width / full.Width;
+        var mouse = MouseAt();
+        var (box, handle) = ControlInBox(DockConfig.Current, hudBox);
+        if (ctrlDragging || ctrlResizing)
+        {
+            if (!input.IsLeftMousePressed()) { ctrlDragging = ctrlResizing = false; return true; }
+            if (ctrlDragging)
+            {
+                var at = mouse - pipGrab;
+                Set(s => ControlLayout.Place(s, (at.X - hudBox.X) / k, (at.Y - hudBox.Y) / k, box.Width / k, box.Height / k, full.Width, full.Height));
+            }
+            else
+                Set(s => ControlLayout.Place(s, (box.X - hudBox.X) / k, (box.Y - hudBox.Y) / k, (mouse.X - box.X) / k, (mouse.Y - box.Y) / k, full.Width, full.Height));
+            return true;
+        }
+        if (pipDragging || pipResizing || !input.IsNewLeftMousePressed() || !box.Contains(mouse)) return false;
+        var grow = new RectangleF(handle.X - 3, handle.Y - 3, handle.Width + 6, handle.Height + 6);
+        if (grow.Contains(mouse)) ctrlResizing = true;
+        else { ctrlDragging = true; pipGrab = mouse - new Vector2(box.X, box.Y); }
+        return true;
     }
 
     private void Preview(string place, string name, DockSettings set, DockReading r, float x, float y, float w, float h, float lh, double time)
@@ -351,18 +482,23 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
             textScale: 0.7f, originAlign: MyGuiDrawAlignEnum.HORISONTAL_RIGHT_AND_VERTICAL_BOTTOM) { ColorMask = new Vector4(0.7f, 0.7f, 0.7f, 1) });
     }
 
-    /// <summary>A key row waiting for a key press (null: none).</summary>
+    /// <summary>A key row waiting for a key press (null: none), and how to read and set its key.</summary>
     private MyGuiControlButton capturing;
+    private Func<string> capturingGet;
+    private Action<string> capturingSet;
 
-    private void KeyRow(string text, string tip)
+    private void KeyRow(string text, Func<string> get, Action<string> set, string tip)
     {
         Label(text, tip);
-        string now = DockConfig.Current.SteerKey;
+        string now = get();
         MyGuiControlButton b = null;
         b = new MyGuiControlButton(new Vector2(controlX, y), text: new StringBuilder(string.IsNullOrEmpty(now) ? "None" : now), toolTip: tip,
             originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER, onButtonClick: _ => Guard(() =>
             {
+                if (capturing != null && capturing != b) capturing.Text = string.IsNullOrEmpty(capturingGet()) ? "None" : capturingGet();
                 capturing = b;
+                capturingGet = get;
+                capturingSet = set;
                 b.Text = "Press a key...";
             }))
             { VisualStyle = MyGuiControlButtonStyleEnum.Rectangular, Size = new Vector2(controlW, 0.036f) };
@@ -377,19 +513,21 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
             var input = MyInput.Static;
             if (input.IsNewKeyPressed(MyKeys.Escape))
             {
-                capturing.Text = string.IsNullOrEmpty(DockConfig.Current.SteerKey) ? "None" : DockConfig.Current.SteerKey;
+                capturing.Text = string.IsNullOrEmpty(capturingGet()) ? "None" : capturingGet();
                 capturing = null;
                 return; // Esc keeps the key and doesn't close the window
             }
             string key = input.IsNewKeyPressed(MyKeys.Back) || input.IsNewKeyPressed(MyKeys.Delete) ? "" : DockHotkey.Pressed();
             if (key != null)
             {
-                Set(x => x.SteerKey = key);
+                capturingSet(key);
                 capturing.Text = key.Length == 0 ? "None" : key;
                 capturing = null;
             }
             return;
         }
+        try { if (HudInput()) return; }
+        catch (Exception e) { pipDragging = pipResizing = ctrlDragging = ctrlResizing = false; Plugin.Log.Throttled("HUD preview drag failed: " + e.Message); }
         // the game focuses the first control the first time a tab is handled (each RecreateControls), which drew the first
         // dropdown as picked; nothing is focused until it's clicked
         bool first = !FirstUpdateServed;
@@ -479,6 +617,9 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         float step = v < 5 ? 0.1f : v < 20 ? 0.5f : 1;
         return Math.Max(DockSettings.DampAccelMin, (float)Math.Round(v / step) * step);
     }
+
+    /// <summary>Control's range at a slider position: 100 m steps; below AtcRangeMin = off.</summary>
+    private static float AtcRangeAt(float v) => (float)Math.Round(v / 100) * 100;
 
     private static double RoundRange(float v) => v < 500 ? Math.Round(v / 10) * 10 : Math.Round(v / 50) * 50;
 

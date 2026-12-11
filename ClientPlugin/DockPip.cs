@@ -421,6 +421,7 @@ internal static class DockPip
             {
                 screen.Full = fullAssist;
                 screen.Place = fullAssist ? "full" : "pip";
+                if (fullAssist) DockControlRun.SetRadio(screen); else screen.Radio = null;
                 DockScreens.Layout(screen, w, h);
                 pic = new RectangleF(x + screen.ViewX, y + screen.ViewY, screen.ViewW, screen.ViewH);
             }

@@ -9,7 +9,7 @@ namespace ProtogenDocking;
 
 /// <summary>
 /// Docking's side of the shared HUD areas (HudAreasApi, "PROTOHUD"): tells the other Protogen Systems plugins where the
-/// PiP window and the full-screen dock camera sit, and draws their panels as labelled outlines where you place the PiP
+/// PiP window and the Docking Control panel sit, and draws their panels as labelled outlines where you place the PiP
 /// (the PiP editor) and in the settings window's screen sketch, so you can keep them apart.
 /// </summary>
 internal static class DockHudAreas
@@ -28,7 +28,7 @@ internal static class DockHudAreas
         try
         {
             if (api != null) return;
-            api = new HudAreasApi(Owner, None, "Docking settings (Ctrl+Alt+D): PiP > Move / resize with the mouse", Mine);
+            api = new HudAreasApi(Owner, None, "Docking settings (Ctrl+Alt+D): Look tab, or PiP > Move / resize with the mouse", Mine, Move);
             HudAreasVanilla.Load();
             api.Load();
         }
@@ -37,6 +37,7 @@ internal static class DockHudAreas
 
     public static void Unload()
     {
+        if (savePending) { savePending = false; try { DockConfig.Flush(); } catch { } }
         try { api?.Unload(); } catch { }
         api = null;
         others.Clear();
@@ -59,9 +60,61 @@ internal static class DockHudAreas
             var (x, y, w, h) = DockPipLayout.Rect(DockConfig.Current, full.Width, full.Height);
             bool pipUp = !fullScreen && DockPip.Shown.Width > 0;
             mine.Add(MyTuple.Create("PiP window", new Vector4(x / full.Width, y / full.Height, w / full.Width, h / full.Height), pipUp));
+            // the Docking Control panel: its own box, set up while Control is on, up while it's showing lines
+            var s = DockConfig.Current;
+            if (s.Atc)
+            {
+                var (cx, cy, cw, ch) = ControlLayout.Placed(s, full.Width, full.Height, full.Height / 1080f);
+                mine.Add(MyTuple.Create(ControlName, new Vector4(cx / full.Width, cy / full.Height, cw / full.Width, ch / full.Height), DockControlRun.Shown));
+            }
         }
         catch { }
         return mine;
+    }
+
+    public const string PipName = "PiP window", ControlName = "Docking Control";
+
+    /// <summary>
+    /// Another plugin (Virtual Displays' HUD tab) moved or resized the PiP or the Control panel: rect is x, y, width, height as fractions of the
+    /// display. Kept to the PiP's limits and saved a second after the last move.
+    /// </summary>
+    private static void Move(string name, Vector4 r)
+    {
+        try
+        {
+            if ((name != PipName && name != ControlName) || !(r.Z > 0 && r.W > 0)) return;
+            var full = MyGuiManager.GetFullscreenRectangle();
+            if (full.Width <= 0 || full.Height <= 0) return;
+            if (name == ControlName)
+                DockConfig.Change(s => ControlLayout.Place(s, r.X * full.Width, r.Y * full.Height, r.Z * full.Width, r.W * full.Height, full.Width, full.Height), save: false);
+            else
+                DockConfig.Change(s => SetPip(s, r.X * full.Width, r.Y * full.Height, r.Z * full.Width, r.W * full.Height, full.Width, full.Height), save: false);
+            saveAt = Environment.TickCount + 1000;
+            savePending = true;
+        }
+        catch (Exception e) { Plugin.Log.Throttled("PiP move from another plugin failed: " + e.Message); }
+    }
+
+    /// <summary>The PiP at x, y, w x h pixels on a sw x sh screen: size and shape kept to their limits, anchored to the nearest corner.</summary>
+    public static void SetPip(DockSettings s, float x, float y, float w, float h, float sw, float sh)
+    {
+        s.PipSize = DockPipLayout.Clamp((float)Math.Round(h / sh * 100, 1), DockPipLayout.MinSize, DockPipLayout.MaxSize);
+        s.PipAspect = DockPipLayout.Clamp((float)Math.Round(w / h, 2), DockPipLayout.MinAspect, DockPipLayout.MaxAspect);
+        var (_, _, pw, ph) = DockPipLayout.Rect(s, sw, sh);
+        DockPipLayout.Place(s, x, y, pw, ph, sw, sh);
+    }
+
+    private static int saveAt;
+    private static bool savePending;
+
+    /// <summary>Every frame: writes a move from another plugin once the dragging has stopped for a second.</summary>
+    public static void Tick()
+    {
+        if (savePending && unchecked(Environment.TickCount - saveAt) >= 0)
+        {
+            savePending = false;
+            try { DockConfig.Flush(); } catch { }
+        }
     }
 
     public static List<MyTuple<string, string, Vector4, bool, string, bool>> Others()

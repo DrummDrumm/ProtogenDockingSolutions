@@ -103,14 +103,18 @@ public static class TacticalStyle
         float hy = 16 * u, hh = 34 * u;
         c.Rect(m, hy + hh, w - 2 * m, hair, t.Main.WithAlpha(0.35f));
         float tp = 20 * u, ty = hy + (hh - tp) / 2;
-        c.Text("DOCK/ASSIST", m, ty, tp, t.Text, TextAlign.Left, StyleKit.Mono);
-        float x = m + c.TextWidth("DOCK/ASSIST", tp, StyleKit.Mono) + 20 * u;
-        if (s.LiveView) x += Badge(c, "LIVE", x, hy + (hh - 19 * u) / 2, 15 * u, 8 * u, 2 * u, t.Main, t.Background, false) + 20 * u;
         float bw = OutlineBadge(c, phase, w - m, hy + (hh - 24 * u) / 2, 18 * u, 12 * u, 3 * u, hair, pc.WithAlpha(level == 3 || level == 1 || Blink(s) ? 1f : 0.55f), t.Text, true);
         float px = w - m - bw - 14 * u;
-        c.Text("PHASE", px, hy + (hh - 15 * u) / 2, 15 * u, Label, TextAlign.Right, StyleKit.Mono);
-        float pairRoom = px - c.TextWidth("PHASE", 15 * u, StyleKit.Mono) - 30 * u - x;
-        if (pairRoom > 60 * u) c.Text(Fit(c, Pair(r), 15 * u, pairRoom), x, hy + (hh - 15 * u) / 2, 15 * u, Label, TextAlign.Left, StyleKit.Mono);
+        // a Docking Control call takes the title, the pair and the PHASE label's place while it's up
+        if (!StyleKit.RadioLine(c, t, s, m, px - 10 * u, hy + (hh - 18 * u) / 2, 18 * u, StyleKit.Mono))
+        {
+            c.Text("DOCK/ASSIST", m, ty, tp, t.Text, TextAlign.Left, StyleKit.Mono);
+            float x = m + c.TextWidth("DOCK/ASSIST", tp, StyleKit.Mono) + 20 * u;
+            if (s.LiveView) x += Badge(c, "LIVE", x, hy + (hh - 19 * u) / 2, 15 * u, 8 * u, 2 * u, t.Main, t.Background, false) + 20 * u;
+            c.Text("PHASE", px, hy + (hh - 15 * u) / 2, 15 * u, Label, TextAlign.Right, StyleKit.Mono);
+            float pairRoom = px - c.TextWidth("PHASE", 15 * u, StyleKit.Mono) - 30 * u - x;
+            if (pairRoom > 60 * u) c.Text(Fit(c, Pair(r), 15 * u, pairRoom), x, hy + (hh - 15 * u) / 2, 15 * u, Label, TextAlign.Left, StyleKit.Mono);
+        }
 
         Rail(c, t, r, s, rail, u);
 

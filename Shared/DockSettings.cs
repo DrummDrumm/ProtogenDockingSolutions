@@ -93,6 +93,20 @@ public sealed class DockSettings
     /// <summary>The look in one place (full-screen dock camera, PiP, LCDs); "" = AssistStyle.</summary>
     public string FullStyle = "", PipStyle = "", LcdStyle = "";
 
+    /// <summary>Docking Control: ATC-style radio calls for your own docking (flavour only, nothing is sent).</summary>
+    public bool Atc;
+    /// <summary>Control: ask for docking by yourself when a dock comes within AtcRange (else only with the request key / toolbar).</summary>
+    public bool AtcAuto;
+    /// <summary>Control: how far it answers (m); docks further away than this aren't called.</summary>
+    public float AtcRange = 2000;
+    public const float AtcRangeMin = 300, AtcRangeMax = 5000;
+    /// <summary>Control: its lines also go into your chat (shown to you only).</summary>
+    public bool AtcChat;
+    /// <summary>Control panel: left edge and top in % of the screen, width in % of the screen, seconds a line stays.</summary>
+    public float AtcX = 1.5f, AtcY = 43f, AtcWidth = 30f, AtcHeight = 22f, AtcSeconds = 15f;
+    /// <summary>The key that calls Control (request docking, or departure while docked), e.g. "Ctrl+Alt+R" ("" = none).</summary>
+    public string AtcKey = "";
+
     /// <summary>The PiP pop-up range's limits, in metres.</summary>
     public const float NearMin = 5, NearMax = 300;
 
@@ -192,6 +206,21 @@ public sealed class DockSettings
         sb.AppendLine("FullStyle=" + FullStyle);
         sb.AppendLine("PipStyle=" + PipStyle);
         sb.AppendLine("LcdStyle=" + LcdStyle);
+        sb.AppendLine("; Atc = Docking Control: ATC-style radio calls for your own docking (flavour only; nothing is sent)");
+        sb.AppendLine("Atc=" + (Atc ? "on" : "off"));
+        sb.AppendLine("; AtcAuto = ask for docking by yourself when a dock comes within AtcRange (300-5000 m); off = only with the request key or toolbar");
+        sb.AppendLine("AtcAuto=" + (AtcAuto ? "on" : "off"));
+        sb.AppendLine("AtcRange=" + AtcRange.ToString("0", CultureInfo.InvariantCulture));
+        sb.AppendLine("; AtcChat = Control's lines also go into your chat (only you see them)");
+        sb.AppendLine("AtcChat=" + (AtcChat ? "on" : "off"));
+        sb.AppendLine("; AtcKey = a key that calls Control (docking, or departure while docked), e.g. Ctrl+Alt+R (empty = none)");
+        sb.AppendLine("AtcKey=" + AtcKey);
+        sb.AppendLine("; Control panel: AtcX / AtcY = left edge and top, AtcWidth / AtcHeight = its box (% of the screen; it grows to that height); AtcSeconds = how long a line stays (3-120)");
+        sb.AppendLine("AtcX=" + F(AtcX));
+        sb.AppendLine("AtcY=" + F(AtcY));
+        sb.AppendLine("AtcWidth=" + F(AtcWidth));
+        sb.AppendLine("AtcHeight=" + F(AtcHeight));
+        sb.AppendLine("AtcSeconds=" + AtcSeconds.ToString("0", CultureInfo.InvariantCulture));
         return sb.ToString();
     }
 
@@ -272,6 +301,16 @@ public sealed class DockSettings
                 case "FullStyle": s.FullStyle = DockStyles.Norm(v) ?? ""; break;
                 case "PipStyle": s.PipStyle = DockStyles.Norm(v) ?? ""; break;
                 case "LcdStyle": s.LcdStyle = DockStyles.Norm(v) ?? ""; break;
+                case "Atc": if (TryBool(v, out var atc)) s.Atc = atc; break;
+                case "AtcAuto": if (TryBool(v, out var aa)) s.AtcAuto = aa; break;
+                case "AtcRange": if (Num(v, out var ar)) s.AtcRange = DockPipLayout.Clamp(ar, AtcRangeMin, AtcRangeMax); break;
+                case "AtcChat": if (TryBool(v, out var ac)) s.AtcChat = ac; break;
+                case "AtcKey": s.AtcKey = DockKeys.Norm(v); break;
+                case "AtcX": if (Num(v, out var ax)) s.AtcX = DockPipLayout.Clamp(ax, 0, 95); break;
+                case "AtcY": if (Num(v, out var ay)) s.AtcY = DockPipLayout.Clamp(ay, 0, 95); break;
+                case "AtcWidth": if (Num(v, out var aw)) s.AtcWidth = DockPipLayout.Clamp(aw, ControlLayout.MinWidth, ControlLayout.MaxWidth); break;
+                case "AtcHeight": if (Num(v, out var ah)) s.AtcHeight = DockPipLayout.Clamp(ah, ControlLayout.MinHeight, ControlLayout.MaxHeight); break;
+                case "AtcSeconds": if (Num(v, out var asec)) s.AtcSeconds = DockPipLayout.Clamp(asec, 3, 120); break;
                 default:
                     if (k.StartsWith("Theme") && HudColor.TryParse(v, out var c)) s.Theme.Set(k.Substring(5), c);
                     break;
