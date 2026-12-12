@@ -30,7 +30,7 @@ Pulsar → Plugins → **Protogen Systems Docking Solutions** → enable, restar
 
 ## Dock camera (full screen)
 
-![The dock camera with guidance, tactical style](Tests/preview-tactical-full.png)
+![The dock camera with guidance, tactical style](docs/images/preview-tactical-full.png)
 
 `/dock` (or the cockpit toolbar's **Dock Camera: on / off**) moves the cockpit's first-person view onto your
 connector's face, looking straight out along its axis, with a video-feed look (scanlines, vignette, REC, timestamp)
@@ -58,7 +58,7 @@ renders the picture the way the PiP does, so it follows the PiP's quality preset
 
 ## Picture-in-picture dock camera
 
-![The picture-in-picture window, tactical style](Tests/preview-tactical-pip.png)
+![The picture-in-picture window, tactical style](docs/images/preview-tactical-pip.png)
 
 A small live window of the dock camera (your connector's face, looking out) while you fly from the normal view, with
 the dock camera's guidance on top: crosshair, brackets on the dock, corridor rings and the readout strip. Turn it on
@@ -135,7 +135,7 @@ so nothing extra goes to the server.
 
 ## Docking Control (radio calls)
 
-![The Docking Control panel](Tests/preview-control-panel.png)
+![The Docking Control panel](docs/images/preview-control-panel.png)
 
 Off by default. `/dock atc on`, the toolbar's **Docking Control: on / off**, or **Radio calls** in the settings window
 (Ctrl+Alt+D) adds air-traffic-control style radio
@@ -173,7 +173,7 @@ your PC only, sends nothing, and other players hear nothing.
   Virtual Displays plugin, on its Comms console's *DOCK* channel (other plugins and mods can read them through the API's
   `ControlCalls`).
 
-![A call in the full-screen Docking Assist's header](Tests/preview-holo-full-radio.png)
+![A call in the full-screen Docking Assist's header](docs/images/preview-holo-full-radio.png)
 - **The panel** shows the last six lines in the theme's colours: yours dim, Control's in the text colour, green for
   clearances and amber for warnings. It fades out 15 s after the last line. It's a HUD panel of its own, apart from the
   PiP: move and size it in the settings window's Look tab (drag it in the screen preview, or its corner square), in the
@@ -210,7 +210,7 @@ The full-screen dock camera costs nothing extra at any preset: it moves your own
 
 ## Docking Assist on screens
 
-<img src="Tests/preview-dockassist-lcd.png" alt="Docking Assist on an LCD" width="420">
+<img src="docs/images/preview-dockassist-lcd.png" alt="Docking Assist on an LCD" width="420">
 
 Pick **DOCK - Docking Assist** in any screen's Script list: LCDs, and cockpit, seat and modded screens (the SDX2
 crash couches included). The script id keeps its old `ScriptHud:dock.view` name, so screens already set to it keep working.
@@ -445,7 +445,7 @@ The PiP needs the renderer's internal types: `VRage.Render` and `VRage.Render11`
 (Krafs.Publicizer), and SharpDX is referenced from the game's Bin64.
 
 `Shared/` holds the docking maths, drawing, PiP layout and presets, free of game types, so the tests compile it too. The tests write
-preview pictures to `Tests/`.
+preview pictures to `Tests/` (not committed; the README uses copies in `docs/images`, updated by hand when a picture really changes).
 
 ## After a game update: auto-rebuild
 

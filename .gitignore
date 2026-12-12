@@ -13,3 +13,7 @@ notes for claude*.txt
 .vs/
 .idea/
 *.suo
+
+# Test preview pictures: regenerated on every test run, so not committed (Pulsar downloads the whole
+# history). The README shows copies in docs/images; update those only when a picture really changes.
+Tests/preview-*.png
