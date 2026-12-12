@@ -166,7 +166,7 @@ your PC only, sends nothing, and other players hear nothing.
   standard radio talk elsewhere. *"Oye Rocinante! Dock B-3 open for you. 10 m/s inside 100 m, sasa ke?"*
 - **Panel background:** in the settings window, from *Solid* down to *None*, where only the text and the edge mark stay
   over the game. On Virtual Displays the Comms console's DOCK channel follows that plugin's own background setting.
-- **Star Map:** the panel hides while the Star Map mod's full-screen map is open, and comes back when it closes.
+- **Out of the way:** the panel, the PiP and the dock camera's overlay hide while a full-screen star map (the Star Map mod's or the 3D Star Map plugin's), the pause menu or another window is open, and come back when it closes. Chat doesn't hide them.
 - **Where they show:** in their own HUD panel (move and size it in the settings window's Look tab); in the
   full-screen dock camera and the full-screen Docking Assist, in the header in place of the title and the connector
   names, so they cover neither the view nor the alignment readouts; in the chat with **Panel + chat**; and, with the

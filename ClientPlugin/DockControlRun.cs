@@ -185,8 +185,9 @@ internal static class DockControlRun
         if (!s.Atc || Control.Lines.Count == 0 || MyHud.CutsceneHud || !MyHud.IsVisible) return;
         // the full-screen dock camera or Docking Assist is up: the calls show in its header instead (SetRadio)
         if (DockCam.Showing || DockPip.FullAssist) return;
-        // the Star Map mod's full-screen map is open: the panel stays out of its way (the calls still go to chat and the API)
-        if (StarMapSignal.MapOpen) return;
+        // a full-screen map, a menu or another window is on top: the panel stays out of its way (the calls still go to
+        // chat and the API)
+        if (DockCover.Covered) return;
         try
         {
             var full = MyGuiManager.GetFullscreenRectangle();

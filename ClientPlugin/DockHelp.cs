@@ -68,7 +68,7 @@ internal static class DockHelp
             "- In the full-screen dock camera and full-screen Docking Assist, the latest call takes the header's place " +
             "(the title and connector names) instead, so it covers neither the view nor the alignment readouts.\n" +
             "- With Virtual Displays, the calls also show on its Comms console, on a DOCK channel.\n" +
-            "- The panel hides while the Star Map mod's full-screen map is open.\n" +
+            "- The panel and the PiP hide while a full-screen star map, a menu or another window is open.\n" +
             "- Voice (Settings tab, or /dock atc voice): Auto answers in Belter creole at Belt stations (Ceres, Tycho, Eros, Pallas, Vesta, the OPA...) " +
             "and in standard radio talk elsewhere; or always Standard, or always Belter. Each call has several wordings, never the same one twice running.\n" +
             "- Panel background (Settings tab): how solid the panel's dark backing is, from Solid down to None (only its text and edge mark). " +
