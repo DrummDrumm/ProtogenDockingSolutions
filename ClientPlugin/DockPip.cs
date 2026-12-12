@@ -404,6 +404,8 @@ internal static class DockPip
             if (cam == null || (cockpit == null && !editing)) { Clear(); return; }
             var full = MyGuiManager.GetFullscreenRectangle();
             var (x, y, w, h) = fullAssist ? (0f, 0f, full.Width, full.Height) : DockPipLayout.Rect(Layout, full.Width, full.Height);
+            // another plugin's window is up where the PiP is set (Target View...): the PiP takes a free corner meanwhile
+            if (!fullAssist && !editing) (x, y) = DockPipAside.Place(x, y, w, h, full.Width, full.Height);
             Shown = new RectangleF(full.Left + x, full.Top + y, w, h);
 
             string why = cockpit == null ? "SIT IN A COCKPIT" : null;

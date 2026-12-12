@@ -27,6 +27,7 @@ public class Plugin : IPlugin
     public void Update()
     {
         GamePlayDrawPatch.Apply(harmony);
+        DockTargetView.Apply(harmony);
         try
         {
             DockSettingsScreen.CheckHotkey();

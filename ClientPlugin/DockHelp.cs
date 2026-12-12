@@ -69,6 +69,7 @@ internal static class DockHelp
             "(the title and connector names) instead, so it covers neither the view nor the alignment readouts.\n" +
             "- With Virtual Displays, the calls also show on its Comms console, on a DOCK channel.\n" +
             "- The panel and the PiP hide while a full-screen star map, a menu or another window is open.\n" +
+            "- The PiP moves to the nearest free spot while another plugin's window (Target View...) is up where it is set.\n" +
             "- Voice (Settings tab, or /dock atc voice): Auto answers in Belter creole at Belt stations (Ceres, Tycho, Eros, Pallas, Vesta, the OPA...) " +
             "and in standard radio talk elsewhere; or always Standard, or always Belter. Each call has several wordings, never the same one twice running.\n" +
             "- Panel background (Settings tab): how solid the panel's dark backing is, from Solid down to None (only its text and edge mark). " +

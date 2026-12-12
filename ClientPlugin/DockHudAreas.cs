@@ -48,7 +48,8 @@ internal static class DockHudAreas
     /// <summary>Docking has nothing on the HUD all the time: the PiP is temporary.</summary>
     private static List<MyTuple<string, Vector4, bool>> None() => none;
 
-    /// <summary>Docking's temporary areas: the PiP window, always at its set place, visible only while it's up.</summary>
+    /// <summary>Docking's temporary areas: the PiP window, at its set place, or where it is while it's up (it may have
+    /// stepped aside for another window); visible only while it's up.</summary>
     private static List<MyTuple<string, Vector4, bool>> Mine()
     {
         mine.Clear();
@@ -59,6 +60,8 @@ internal static class DockHudAreas
             bool fullScreen = DockCam.Showing || DockPip.FullAssist;
             var (x, y, w, h) = DockPipLayout.Rect(DockConfig.Current, full.Width, full.Height);
             bool pipUp = !fullScreen && DockPip.Shown.Width > 0;
+            // while it's up, where it really is (it may have stepped aside), so the others avoid that place
+            if (pipUp) { var r = DockPip.Shown; x = r.X - full.X; y = r.Y - full.Y; w = r.Width; h = r.Height; }
             mine.Add(MyTuple.Create("PiP window", new Vector4(x / full.Width, y / full.Height, w / full.Width, h / full.Height), pipUp));
             // the Docking Control panel: its own box, set up while Control is on, up while it's showing lines
             var s = DockConfig.Current;
@@ -214,5 +217,116 @@ internal static class DockHudAreas
         if (c.TextWidth(text, px, false) <= width) return text;
         while (text.Length > 3 && c.TextWidth(text + "...", px, false) > width) text = text.Substring(0, text.Length - 1);
         return text + "...";
+    }
+}
+
+/// <summary>
+/// The PiP steps aside: while another plugin's window that's up (Target View, a map's destination view...) sits where the
+/// PiP is set, the PiP goes to the nearest free spot (a mirrored corner, or just beside another window), preferring
+/// one off the game's own HUD too. A choice is kept at least two seconds, so two windows that both step aside settle
+/// instead of swapping corners every frame. With nothing in the way it stays where the player put it.
+/// </summary>
+internal static class DockPipAside
+{
+    private static bool aside;
+    private static float ax, ay;
+    private static double heldUntil, checkedAt = -1;
+    private static readonly List<RectangleF> plugins = new List<RectangleF>(), game = new List<RectangleF>(), spots = new List<RectangleF>();
+
+    /// <summary>Where the PiP goes now: (x, y) for a w x h window set at (x, y) on a sw x sh screen.</summary>
+    public static (float X, float Y) Place(float x, float y, float w, float h, float sw, float sh)
+    {
+        try
+        {
+            double now = DockClock.Now;
+            if (now >= heldUntil && (now - checkedAt >= 0.25 || now < checkedAt))
+            {
+                checkedAt = now;
+                Gather(sw, sh);
+                var set = new RectangleF(x, y, w, h);
+                bool was = aside;
+                if (!Hits(set, plugins)) aside = false;
+                else if (!(aside && Fits(new RectangleF(ax, ay, w, h), sw, sh) && !Hits(new RectangleF(ax, ay, w, h), plugins)))
+                {
+                    // where it's set is taken and its present spot is gone too: the nearest free spot
+                    var best = Free(set, sw, sh);
+                    aside = best.HasValue;
+                    if (aside) { ax = best.Value.X; ay = best.Value.Y; }
+                }
+                if (aside != was) heldUntil = now + 2;
+            }
+            return aside ? (ax, ay) : (x, y);
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Throttled("PiP step-aside failed: " + e.Message);
+            return (x, y);
+        }
+    }
+
+    /// <summary>The free spot nearest where the PiP is set: the mirrored corners, and just beside (right, left, below,
+    /// above) each other plugin's window, kept on the screen. Off the game's HUD too if it can be, else only off the
+    /// other plugins' windows; null if there's none.</summary>
+    private static RectangleF? Free(RectangleF set, float sw, float sh)
+    {
+        const float gap = 6;
+        float x = set.X, y = set.Y, w = set.Width, h = set.Height;
+        spots.Clear();
+        spots.Add(new RectangleF(sw - x - w, y, w, h));
+        spots.Add(new RectangleF(x, sh - y - h, w, h));
+        spots.Add(new RectangleF(sw - x - w, sh - y - h, w, h));
+        foreach (var o in plugins)
+        {
+            spots.Add(Clamp(new RectangleF(o.X + o.Width + gap, y, w, h), sw, sh));
+            spots.Add(Clamp(new RectangleF(o.X - w - gap, y, w, h), sw, sh));
+            spots.Add(Clamp(new RectangleF(x, o.Y + o.Height + gap, w, h), sw, sh));
+            spots.Add(Clamp(new RectangleF(x, o.Y - h - gap, w, h), sw, sh));
+        }
+        for (int pass = 0; pass < 2; pass++)
+        {
+            RectangleF? best = null;
+            float bestD = float.MaxValue;
+            foreach (var r in spots)
+            {
+                if (!Fits(r, sw, sh) || Hits(r, plugins) || (pass == 0 && Hits(r, game))) continue;
+                float dx = r.X - x, dy = r.Y - y, d = dx * dx + dy * dy;
+                if (d < bestD) { bestD = d; best = r; }
+            }
+            if (best.HasValue) return best;
+        }
+        return null;
+    }
+
+    private static RectangleF Clamp(RectangleF r, float sw, float sh) =>
+        new RectangleF(Math.Max(0, Math.Min(sw - r.Width, r.X)), Math.Max(0, Math.Min(sh - r.Height, r.Y)), r.Width, r.Height);
+
+    private static bool Fits(RectangleF r, float sw, float sh) =>
+        r.Width <= sw && r.Height <= sh && r.X >= -0.5f && r.Y >= -0.5f && r.X + r.Width <= sw + 0.5f && r.Y + r.Height <= sh + 0.5f;
+
+    private static void Gather(float sw, float sh)
+    {
+        plugins.Clear(); game.Clear();
+        foreach (var a in DockHudAreas.Others())
+        {
+            var r = a.Item3;
+            if (a.Item1 == DockHudAreas.Owner || !a.Item4 || r.Z <= 0 || r.W <= 0 || r.Z * r.W > 0.9f) continue;
+            var px = new RectangleF(r.X * sw, r.Y * sh, r.Z * sw, r.W * sh);
+            if (a.Item1 != HudAreasVanilla.Owner) plugins.Add(px);
+            else if (a.Item2 != "Chat") game.Add(px); // (the chat's box is mostly empty)
+        }
+        // Target View's window, seen directly (it doesn't report itself, and Camera Overlays may not be there to)
+        if (DockTargetView.Window(out int tx, out int ty, out int tw, out int th))
+        {
+            var bb = VRageRender.MyRender11.BackBufferResolution;
+            float kx = bb.X > 0 ? sw / bb.X : 1, ky = bb.Y > 0 ? sh / bb.Y : 1;
+            if (tw * kx * th * ky < 0.9f * sw * sh) plugins.Add(new RectangleF(tx * kx, ty * ky, tw * kx, th * ky));
+        }
+    }
+
+    private static bool Hits(RectangleF r, List<RectangleF> list)
+    {
+        foreach (var o in list)
+            if (r.X < o.X + o.Width && o.X < r.X + r.Width && r.Y < o.Y + o.Height && o.Y < r.Y + r.Height) return true;
+        return false;
     }
 }
