@@ -415,7 +415,15 @@ and steps its screens aside while the full-screen dock camera is up. Other plugi
 
 ## Changes
 
-**Unreleased**
+**1.3.3**
+- **Turn cue** and a **Look** tab in the settings, with a new *Sleek* style, and a whole-HUD preview where the PiP can
+  be dragged and resized.
+- **Shared HUD areas:** other Protogen Systems plugins can see where the PiP and the Control panel are, move them and set
+  their background opacity.
+- **Out of the way:** the PiP, the dock camera's overlay and the Control panel hide under menus, settings windows and
+  full-screen star maps. The PiP moves to the nearest free spot while another plugin's window (Target View...) is up
+  where it is set.
+- Fix: skybox changers (Drydock's grey sky, for example) work again on .NET 10.
 - **Docking Control:** air-traffic-control style radio calls for your own docking (request, approval with your berth,
   reduce speed, go around, cleared to dock, docked, departure cleared), in a small HUD panel. Off by default; flavour only, sends nothing.
   Several wordings per call, and a Belter voice (auto at Belt stations).
