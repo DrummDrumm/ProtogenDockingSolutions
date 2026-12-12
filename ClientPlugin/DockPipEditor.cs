@@ -153,7 +153,7 @@ public sealed class DockPipEditor : MyGuiScreenBase
             // the Docking Control panel: its box with made-up lines in its real look, a dashed outline and its resize square
             var (cx, cy, cw, ch) = ControlLayout.Placed(edit, full.Width, full.Height, full.Height / 1080f);
             var panel = new List<MySprite>();
-            ControlPanel.Draw(canvas.Begin(panel, Vector2.Zero, null, theme), ctrlSample ?? (ctrlSample = ControlPanel.Sample(0)), theme, 0, 1000, cw, full.Height / 1080f, ch);
+            ControlPanel.Draw(canvas.Begin(panel, Vector2.Zero, null, theme), ctrlSample ?? (ctrlSample = ControlPanel.Sample(0)), theme, 0, 1000, cw, full.Height / 1080f, ch, DockConfig.Current.AtcBackground / 100);
             c = canvas.Begin(sprites, Vector2.Zero, null, theme); // back to the frame's list
             DockHudAreas.Dashed(c, cx - 3, cy - 3, cw + 6, ch + 6, 2, 8, warn);
             var ctrlHr = CtrlHandle(new RectangleF(cx, cy, cw, ch));

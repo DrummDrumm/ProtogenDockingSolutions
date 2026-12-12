@@ -78,6 +78,7 @@ internal static class DockApi
         ["NewScreen"] = new Func<object>(() => new DockScreen()),
         ["DrawAssist"] = new Action<IMyCubeBlock, Vector4, bool, object, List<MySprite>, IngameSurface>(DrawAssist),
         ["DrawOverlay"] = new Action<IMyCubeBlock, Vector4, object, List<MySprite>, IngameSurface>(DrawOverlay),
+        ["SetOpacity"] = new Action<object, float>(SetOpacity),
         ["SetTheme"] = new Action<Dictionary<string, object>>(SetTheme),
         ["GetOffset"] = new Func<IMyCubeBlock, Vector3D>(GetOffset),
         ["SetOffset"] = new Action<IMyCubeBlock, Vector3D>(SetOffset),
@@ -162,7 +163,9 @@ internal static class DockApi
         {
             var s = state as DockScreen ?? scratch;
             s.LiveView = live;
+            int from = sprites.Count;
             DockScreens.Draw(canvas.Begin(sprites, new Vector2(rect.X, rect.Y), surface), cube, rect.Z, rect.W, s);
+            Fade(sprites, from, rect, s.Opacity);
         }
         catch (Exception e) { Plugin.Log.Throttled("API DrawAssist failed: " + e.Message); }
     }
@@ -171,8 +174,46 @@ internal static class DockApi
     private static void DrawOverlay(IMyCubeBlock block, Vector4 rect, object state, List<MySprite> sprites, IngameSurface surface)
     {
         if (sprites == null || PlayGuard.Blocked || !(block is MyCubeBlock cube)) return;
-        try { DockScreens.DrawFeed(canvas.Begin(sprites, new Vector2(rect.X, rect.Y), surface), cube, rect.Z, rect.W, state as DockScreen ?? scratch); }
+        try
+        {
+            var s = state as DockScreen ?? scratch;
+            int from = sprites.Count;
+            DockScreens.DrawFeed(canvas.Begin(sprites, new Vector2(rect.X, rect.Y), surface), cube, rect.Z, rect.W, s);
+            Fade(sprites, from, rect, s.Opacity);
+        }
         catch (Exception e) { Plugin.Log.Throttled("API DrawOverlay failed: " + e.Message); }
+    }
+
+    /// <summary>How solid the backing of that screen state (from NewScreen) is: 1 solid (the default), 0 none.</summary>
+    private static void SetOpacity(object state, float opacity)
+    {
+        if (state is DockScreen s) s.Opacity = float.IsNaN(opacity) ? 1 : Math.Max(0, Math.Min(1, opacity));
+    }
+
+    /// <summary>
+    /// Virtual Displays' transparent panels, for the sprites drawn from "from" on: a dark fill covering most of the rect
+    /// (the backing) goes to opacity; smaller dark boxes (panels behind text) to 0.25 + 0.75 x opacity, and none at 0.
+    /// Lines, text, the picture and bright marks are left alone.
+    /// </summary>
+    private static void Fade(List<MySprite> sprites, int from, Vector4 rect, float opacity)
+    {
+        if (opacity >= 0.999f) return;
+        float area = Math.Max(1, rect.Z * rect.W);
+        float box = opacity <= 0.001f ? 0 : 0.25f + 0.75f * opacity;
+        for (int i = sprites.Count - 1; i >= from; i--)
+        {
+            var sp = sprites[i];
+            if (sp.Type != SpriteType.TEXTURE || sp.Data != "SquareSimple" || !sp.Color.HasValue || !sp.Size.HasValue) continue;
+            var col = sp.Color.Value;
+            if (Math.Max(col.R, Math.Max(col.G, col.B)) > 70) continue; // not dark: a mark or a bar
+            var size = sp.Size.Value;
+            if (size.X <= 3 || size.Y <= 3) continue; // a line
+            float k = size.X * size.Y >= area * 0.6f ? opacity : box;
+            if (k <= 0.001f) { sprites.RemoveAt(i); continue; }
+            col.A = (byte)(col.A * k);
+            sp.Color = col;
+            sprites[i] = sp;
+        }
     }
 
     /// <summary>

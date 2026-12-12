@@ -47,6 +47,11 @@ public sealed class DockReading
 /// <summary>What the overlay needs on screen: projected points (pixels), null when behind the camera.</summary>
 public sealed class DockScreen
 {
+    /// <summary>
+    /// How solid the backing is when another plugin draws this screen (Virtual Displays' transparent panels): 1 solid,
+    /// 0 none (lines, text and bright marks only). Set through the API's SetOpacity.
+    /// </summary>
+    public float Opacity = 1;
     public (float X, float Y)? Target;
     /// <summary>The approach corridor: points out along the target connector's axis, nearest first, with their distance (m).</summary>
     public readonly List<(float X, float Y, double D)> Corridor = new List<(float, float, double)>();

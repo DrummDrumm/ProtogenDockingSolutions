@@ -356,7 +356,7 @@ internal static class DockCam
 
     public static void Draw()
     {
-        if (!Showing) return;
+        if (!Showing || StarMapSignal.MapOpen) return; // the Star Map mod's full-screen map is open: keep off it
         try
         {
             var cam = MySector.MainCamera;

@@ -128,6 +128,7 @@ internal static class DockControlRun
         nextUpdate = now + 0.5;
         Control.Auto = s.AtcAuto;
         Control.AutoRange = s.AtcRange;
+        Control.Voice = s.AtcVoice;
         Control.Update(now, Read());
     }
 
@@ -184,6 +185,8 @@ internal static class DockControlRun
         if (!s.Atc || Control.Lines.Count == 0 || MyHud.CutsceneHud || !MyHud.IsVisible) return;
         // the full-screen dock camera or Docking Assist is up: the calls show in its header instead (SetRadio)
         if (DockCam.Showing || DockPip.FullAssist) return;
+        // the Star Map mod's full-screen map is open: the panel stays out of its way (the calls still go to chat and the API)
+        if (StarMapSignal.MapOpen) return;
         try
         {
             var full = MyGuiManager.GetFullscreenRectangle();
@@ -192,7 +195,7 @@ internal static class DockControlRun
             var c = canvas.Begin(sprites, Vector2.Zero, null, DockConfig.Theme);
             // its box, clear of the PiP window's place (below it, else above, else beside it)
             var (x, y, w, h) = ControlLayout.Placed(s, full.Width, full.Height, k);
-            if (ControlPanel.Draw(c, Control.Lines, DockConfig.Theme, DockClock.Now, s.AtcSeconds, w, k, h) <= 0) return;
+            if (ControlPanel.Draw(c, Control.Lines, DockConfig.Theme, DockClock.Now, s.AtcSeconds, w, k, h, s.AtcBackground / 100) <= 0) return;
             HudSprites.Draw(sprites, new Vector2(full.Left + x, full.Top + y));
             ShownAt = DockClock.Now;
         }
@@ -225,7 +228,7 @@ internal static class DockControlRun
         {
             case "":
                 return "Docking Control " + (s.Atc ? "on" : "off") + ": asks for docking " + (s.AtcAuto ? "by itself within " + s.AtcRange.ToString("0", CultureInfo.InvariantCulture) + " m" : "when you call (key or toolbar)")
-                       + ", chat " + (s.AtcChat ? "on" : "off") + (s.AtcKey.Length > 0 ? ", key " + s.AtcKey : "") + ". /dock atc help";
+                       + ", chat " + (s.AtcChat ? "on" : "off") + ", voice " + s.AtcVoice + (s.AtcKey.Length > 0 ? ", key " + s.AtcKey : "") + ". /dock atc help";
             case "on": case "off": case "toggle":
             {
                 bool on = a == "toggle" ? !s.Atc : a == "on";
@@ -258,6 +261,13 @@ internal static class DockControlRun
                 DockConfig.Change(x => x.AtcKey = k);
                 return k.Length > 0 ? "Control's key: " + k + "." : "Control has no key (use the toolbar or /dock atc request). /dock atc key Ctrl+Alt+R";
             }
+            case "voice":
+            {
+                string v = args.Length < 2 ? null : ControlPhrases.NormVoice(args[1]);
+                if (v == null) return "Control's voice: " + s.AtcVoice + ". /dock atc voice auto | standard | belter (auto = Belter at a Belt station)";
+                DockConfig.Change(x => x.AtcVoice = v);
+                return v == "belter" ? "Oye! Control talks Belter now, kopeng." : v == "standard" ? "Control talks standard radio." : "Control talks Belter at Belt stations (Ceres, Tycho, Eros, the OPA...), standard elsewhere.";
+            }
             case "clear": Control.Lines.Clear(); return "Control panel cleared.";
             case "help": case "?":
                 return "/dock atc on | off (Docking Control: radio calls for your own docking, flavour only)\n" +
@@ -266,6 +276,7 @@ internal static class DockControlRun
                        "/dock atc range <300-5000> (how far Control answers)\n" +
                        "/dock atc chat on | off (also in your chat, shown to you only)\n" +
                        "/dock atc key <keys> (e.g. Ctrl+Alt+R; empty = none)\n" +
+                       "/dock atc voice auto | standard | belter (auto = Belter at a Belt station)\n" +
                        "/dock atc clear (empty the panel)\n" +
                        "Move or size the panel: settings window (Ctrl+Alt+D) > Look tab, or /dock pip mouse.";
             default: return "Unknown: /dock atc " + args[0] + ". /dock atc help";

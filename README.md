@@ -160,6 +160,13 @@ your PC only, sends nothing, and other players hear nothing.
   - a new berth when Docking Solutions settles on another connector;
   - "docked", "departure cleared" and "safe flight";
   - "approach cancelled" when the dock is out of sight for 8 s or you fly well out of range.
+- **Voice:** each call has several wordings and never uses the same one twice running. **Voice** in the settings window
+  or `/dock atc voice auto | standard | belter` picks who talks: *Auto* (the default) answers in Belter creole mixed with
+  English at a Belt station (a name with Ceres, Tycho, Eros, Pallas, Vesta, Hygiea, Medina, Anderson, Belt, OPA...) and in
+  standard radio talk elsewhere. *"Oye Rocinante! Dock B-3 open for you. 10 m/s inside 100 m, sasa ke?"*
+- **Panel background:** in the settings window, from *Solid* down to *None*, where only the text and the edge mark stay
+  over the game. On Virtual Displays the Comms console's DOCK channel follows that plugin's own background setting.
+- **Star Map:** the panel hides while the Star Map mod's full-screen map is open, and comes back when it closes.
 - **Where they show:** in their own HUD panel (move and size it in the settings window's Look tab); in the
   full-screen dock camera and the full-screen Docking Assist, in the header in place of the title and the connector
   names, so they cover neither the view nor the alignment readouts; in the chat with **Panel + chat**; and, with the
@@ -266,7 +273,7 @@ Pick by hand with **Dock: next connector of yours** and **Dock: next dock to aim
 | `/dock damp on \| off \| speed <m/s> \| accel <m/s2>` | the docking dampener and its limits |
 | `/dock ship [save \| global]` | this ship's own settings, or the global ones |
 | `/dock lcdcam on \| off` | the live dock camera picture on Docking Assist LCDs |
-| `/dock atc on \| off \| request \| auto on\|off \| range <m> \| chat on\|off \| key <keys> \| clear` | Docking Control radio calls (see above); `/dock atc help` lists them |
+| `/dock atc on \| off \| request \| auto on\|off \| range <m> \| chat on\|off \| key <keys> \| voice auto\|standard\|belter \| clear` | Docking Control radio calls (see above); `/dock atc help` lists them |
 | `/dock quality performance \| balanced \| quality \| ultra \| next` | the quality preset (above) |
 | `/dock pip fps`, `res`, `effects` | one quality value by hand (`custom`) |
 | `/dock theme amber \| cyan \| green \| white \| auto \| file` | colours; `auto` follows a theme another plugin hands over |
@@ -351,8 +358,10 @@ A ship with its own settings uses `Ships\<ship name>.ini` in that folder instead
 | `AtcRange` | `2000` | how far Control answers, 300-5000 m |
 | `AtcChat` | `off` | Control's lines also go into your chat (shown to you only) |
 | `AtcKey` | *(none)* | a key that calls Control, e.g. `Ctrl+Alt+R` |
+| `AtcVoice` | `auto` | who talks: `auto` (Belter creole at a Belt station, standard elsewhere), `standard`, `belter` |
 | `AtcX`, `AtcY`, `AtcWidth`, `AtcHeight` | `1.5`, `43`, `30`, `22` | the Control panel's box: left edge, top, width and height, in % of the screen; while the PiP window is up, the panel slides clear of it (below, else above, else beside it) |
 | `AtcSeconds` | `15` | how long the panel stays after the last line (3-120 s) |
+| `AtcBackground` | `100` | how solid the Control panel's background is: 0 (none, text only) to 100 (solid) |
 
 ## API for other plugins and mods
 
@@ -390,6 +399,7 @@ dock.Unload();                            // UnloadData
 | `AssistViewBox(w, h)` | where the Docking Assist's view box is on a w × h screen, for putting a live feed in it |
 | `NewScreen()` | the per-screen drawing state to pass back each draw |
 | `DrawAssist(...)`, `DrawOverlay(...)` | the pictures as LCD sprites; pass the surface to measure text exactly, or none for HUD pixels |
+| `SetOpacity(state, opacity)` | how solid that screen state's backing is: 1 solid (default), 0 none (lines, text and bright marks only); between, the backing at that opacity and dark boxes at 0.25 + 0.75 x opacity |
 | `SetTheme(dict)` | hand over your colours (`Main`… as `Color`, `Vector4` or `"r,g,b"`, plus `Font`, `NumberFont`); `null` = back to the player's |
 | `GetOffset(connector)`, `SetOffset(connector, v)` | the dock camera's spot per connector (X forward, Y up, Z right) |
 | `ControlOn()`, `ControlCalls(since)` | Docking Control is on; its radio calls numbered after `since` (the last 40): number, speaker, text, level (0 normal, 1 good, 2 warning), said by you, UTC time. Virtual Displays' Comms console shows them |
@@ -408,6 +418,7 @@ and steps its screens aside while the full-screen dock camera is up. Other plugi
 **Unreleased**
 - **Docking Control:** air-traffic-control style radio calls for your own docking (request, approval with your berth,
   reduce speed, go around, cleared to dock, docked, departure cleared), in a small HUD panel. Off by default; flavour only, sends nothing.
+  Several wordings per call, and a Belter voice (auto at Belt stations).
 
 **1.3.2**
 - Settings window: each slider makes room for its longest value, so *Until out of range* (Dampener pause after

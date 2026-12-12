@@ -90,12 +90,8 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
 
         // ---- left column
         Column(-0.44f, -0.18f, 0.2f, top);
-        Section("DOCK CAMERA");
+        // (the full-screen dock camera's row is at the top of the right column, with the PiP: the left one is full)
         var modes = new[] { "cam", "assist" };
-        Combo("Full screen shows", "The full-screen dock camera: the camera view with its guidance, or the Docking Assist with the live picture (/dock mode).",
-            new[] { "Camera view", "Docking Assist" }, Math.Max(0, Array.IndexOf(modes, s.CamMode)), i => Set(x => x.CamMode = modes[i]));
-        Note("Styles and colours: the Look tab.");
-
         Section("FLYING WHILE DOCKING");
         // Steer from the camera: off, by hand for one view or both (switches off when docking ends), or Auto
         int steer = s.SteerAuto ? (s.SteerAutoPip ? 4 : 5) : s.SteerFull && s.SteerPip ? 3 : s.SteerPip ? 2 : s.SteerFull ? 1 : 0;
@@ -153,12 +149,21 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         Slider("Ask by itself within", s.AtcAuto ? s.AtcRange : DockSettings.AtcRangeMin - 100, DockSettings.AtcRangeMin - 100, DockSettings.AtcRangeMax,
             v => { float m = AtcRangeAt(v); Set(x => { x.AtcAuto = m >= DockSettings.AtcRangeMin; if (x.AtcAuto) x.AtcRange = m; }); },
             v => AtcRangeAt(v) < DockSettings.AtcRangeMin ? "Off (call it)" : AtcRangeAt(v).ToString("0", CultureInfo.InvariantCulture) + " m");
+        Combo("Voice", "Who answers: Auto = Belter creole at a Belt station (Ceres, Tycho, Eros, Pallas, Vesta, the OPA...), standard radio elsewhere; " +
+            "or always Standard, or always Belter (/dock atc voice).",
+            new[] { "Auto", "Standard", "Belter" }, Math.Max(0, Array.IndexOf(ControlPhrases.Voices, s.AtcVoice)), i => Set(x => x.AtcVoice = ControlPhrases.Voices[i]));
+        // how solid the panel's background is: all the way left = none (only its text and edge mark), right = solid
+        Slider("Panel background", s.AtcBackground, 0, 100, v => { float p = (float)Math.Round(v / 5) * 5; Set(x => x.AtcBackground = p); },
+            v => { float p = (float)Math.Round(v / 5) * 5; return p <= 0 ? "None" : p >= 100 ? "Solid" : p.ToString("0", CultureInfo.InvariantCulture) + "%"; });
         KeyRow("Call Control key", () => DockConfig.Current.AtcKey, k => Set(x => x.AtcKey = k), "A key that calls Control: asks for docking, or departure while docked. " +
             "The toolbar's Docking Control: request docking does the same. Click, then press the key with any Ctrl / Alt / Shift. Backspace or Delete = no key, Esc = keep it.");
 
         // ---- right column
         Column(0.03f, 0.25f, 0.17f, top);
-        Section("PICTURE-IN-PICTURE");
+        Section("DOCK CAMERA AND PIP");
+        Combo("Full screen shows", "The full-screen dock camera: the camera view with its guidance, or the Docking Assist with the live picture (/dock mode). " +
+            "Styles and colours: the Look tab.",
+            new[] { "Camera view", "Docking Assist" }, Math.Max(0, Array.IndexOf(modes, s.CamMode)), i => Set(x => x.CamMode = modes[i]));
         Check("Show the PiP", "A small dock camera window while you fly (/dock pip).", s.PipOn, v => DockPip.Set(v));
         Combo("PiP shows", "The dock camera with its guidance, or the Docking Assist with the live picture in its view box.",
             new[] { "Dock camera", "Docking Assist" }, Math.Max(0, Array.IndexOf(modes, s.PipMode)), i => Set(x => x.PipMode = modes[i]));
@@ -335,7 +340,7 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         var cc = previewCanvas.Begin(sub, Vector2.Zero);
         var fullRect = MyGuiManager.GetFullscreenRectangle();
         float ck = fullRect.Height / 1080f * (hudBox.Width / fullRect.Width);
-        ControlPanel.Draw(cc, ctrlSample ?? (ctrlSample = ControlPanel.Sample(0)), DockConfig.Theme, 0, 1000, ctrl.Width, ck, ctrl.Height);
+        ControlPanel.Draw(cc, ctrlSample ?? (ctrlSample = ControlPanel.Sample(0)), DockConfig.Theme, 0, 1000, ctrl.Width, ck, ctrl.Height, DockConfig.Current.AtcBackground / 100);
         if (!set.Atc) for (int i = 0; i < sub.Count; i++) { var sp = sub[i]; if (sp.Color.HasValue) sp.Color = sp.Color.Value * 0.45f; sub[i] = sp; }
         HudSprites.Draw(sub, new Vector2(ctrl.X, ctrl.Y));
         previewSprites.Clear();

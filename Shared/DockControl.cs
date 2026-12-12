@@ -36,6 +36,10 @@ public struct ControlInput
 public sealed class ControlLine
 {
     public string Speaker = "", Text = "";
+    /// <summary>Which call it is (ControlPhrases' key: request, approved, slow, cleared, ...).</summary>
+    public string Key = "";
+    /// <summary>Said in the Belter voice.</summary>
+    public bool Belter;
     /// <summary>Said by you (the pilot), not Control.</summary>
     public bool Pilot;
     /// <summary>0 normal, 1 good (cleared, docked), 2 warning (reduce speed, go around).</summary>
@@ -72,6 +76,16 @@ public sealed class DockControl
     public bool Auto;
     public double AutoRange = 2000;
 
+    /// <summary>Who's talking: "auto" (Belter at a Belt station, else standard), "standard" or "belter".</summary>
+    public string Voice = "auto";
+
+    /// <summary>Picks among each call's phrases (never the same one twice running); set a seed for tests.</summary>
+    public Random Rng = new Random();
+    private readonly Dictionary<string, int> lastPick = new Dictionary<string, int>();
+
+    /// <summary>The voice in use now, for the dock Control is talking about.</summary>
+    public bool BelterNow => Voice == "belter" || (Voice == "auto" && ControlPhrases.BeltPlace(station));
+
     public Phase State { get; private set; } = Phase.Idle;
     public readonly List<ControlLine> Lines = new List<ControlLine>();
     /// <summary>Called for every new line (to copy it to chat).</summary>
@@ -91,7 +105,6 @@ public sealed class DockControl
     private double goAroundAt = double.MinValue;
     private bool departCleared;
     private bool autoArmed = true;
-    private int variant;
 
     public string ControlName => Names.Control(station, stationIsShip);
     private string ShipName => Names.Ship(last.Ship);
@@ -290,8 +303,21 @@ public sealed class DockControl
         pendingAt = now + ReplyDelay;
     }
 
+    /// <summary>A phrase number for this call: random, but not the one it used last time.</summary>
+    private int Pick(string key, bool belter)
+    {
+        int n = ControlPhrases.For(belter).TryGetValue(key, out var list) ? list.Length : 1;
+        string id = (belter ? "b:" : "s:") + key;
+        int was = lastPick.TryGetValue(id, out var w) ? w : -1;
+        int i = n <= 1 ? 0 : was < 0 ? Rng.Next(n) : Rng.Next(n - 1);
+        if (n > 1 && was >= 0 && i >= was) i++;
+        lastPick[id] = i;
+        return i;
+    }
+
     private void Say(double now, bool pilot, string key, int level)
     {
+        bool belter = BelterNow;
         var vars = new Dictionary<string, string>
         {
             ["ship"] = ShipName,
@@ -305,7 +331,9 @@ public sealed class DockControl
         {
             Pilot = pilot,
             Speaker = pilot ? ShipName : ControlName,
-            Text = ControlPhrases.Text(key, variant++, vars),
+            Text = ControlPhrases.Text(key, Pick(key, belter), vars, belter),
+            Key = key,
+            Belter = belter,
             Level = level,
             Time = now,
         };
@@ -362,79 +390,258 @@ public static class ControlPhrases
         {
             "{control}, {ship}, requesting docking.",
             "{control}, this is {ship}, request permission to dock.",
+            "{control}, {ship} inbound, requesting a berth.",
+            "{ship} to {control}: requesting clearance to dock.",
+            "{control}, {ship}. Looking for a berth, please.",
+            "{control}, {ship} on approach. Request docking.",
         },
         ["approved"] = new[]
         {
             "{ship}, {control}, docking approved. Proceed to {pad}. Speed {speed} m/s inside 100 m.",
             "{ship}, {control}, you're cleared to approach. Your berth is {pad}. Keep it under {speed} m/s inside 100 m.",
+            "{ship}, {control}. Approved, berth {pad}. Hold {speed} m/s or less inside 100 m.",
+            "{ship}, roger. Take {pad}. Speed limit {speed} m/s inside 100 m.",
+            "{ship}, {control}, we have you. {pad} is yours. No more than {speed} m/s inside 100 m.",
+            "{ship}, approach approved to {pad}. Watch your speed: {speed} m/s inside 100 m.",
         },
         ["continue"] = new[]
         {
             "{ship}, continue approach to {pad}.",
             "{ship}, {pad} is still yours. Continue.",
+            "{ship}, no change. Continue to {pad}.",
+            "{ship}, we still have you for {pad}. Keep coming.",
         },
         ["newpad"] = new[]
         {
             "{ship}, change of berth. Proceed to {pad}.",
             "{ship}, revised berth: {pad}.",
+            "{ship}, correction, you're on {pad} now.",
+            "{ship}, berth reassigned. Make for {pad}.",
         },
         ["noberth"] = new[]
         {
             "{ship}, {control}, no free berth for you right now. Stand by.",
+            "{ship}, all our berths are taken. Hold position and call again.",
+            "{ship}, {control}, nothing free at the moment. Stand off and wait.",
         },
         ["cleared"] = new[]
         {
             "{ship}, on approach to {pad}. Cleared to dock.",
             "{ship}, you're lined up. Cleared to dock at {pad}, {final} m/s or less.",
+            "{ship}, looking good. Cleared to dock at {pad}.",
+            "{ship}, nice and straight. Cleared to {pad}, {final} m/s on contact.",
+            "{ship}, {pad} is ready for you. Cleared to dock.",
         },
         ["slow"] = new[]
         {
             "{ship}, reduce speed.",
             "{ship}, you're coming in hot. Slow down.",
+            "{ship}, check your speed.",
+            "{ship}, too fast for the approach. Ease off.",
+            "{ship}, slow it down, please.",
         },
         ["goaround"] = new[]
         {
             "{ship}, go around. Back out and line up again.",
             "{ship}, you've overshot. Go around and line up again.",
+            "{ship}, abort the approach. Go around.",
+            "{ship}, you're past the berth. Back off and try again.",
         },
         ["docked"] = new[]
         {
             "{ship}, docked at {pad}. Welcome to {station}.",
             "{ship}, hard seal at {pad}. Welcome aboard {station}.",
+            "{ship}, we show you locked at {pad}. Welcome to {station}.",
+            "{ship}, good seal on {pad}. Enjoy your stay at {station}.",
+            "{ship}, nicely done. You're docked at {pad}.",
         },
         ["depart"] = new[]
         {
             "{control}, {ship}, requesting departure.",
             "{control}, {ship}, ready to depart.",
+            "{control}, {ship} at {pad}, request clearance to leave.",
+            "{control}, {ship}. All set, requesting departure.",
         },
         ["departok"] = new[]
         {
             "{ship}, departure cleared. Release when ready, {speed} m/s until 100 m out.",
             "{ship}, you're cleared to depart. Undock when ready.",
+            "{ship}, cleared to leave {pad}. Keep it under {speed} m/s until 100 m out.",
+            "{ship}, the way out is clear. Release when ready.",
         },
         ["clear"] = new[]
         {
             "{ship}, you're clear of the berth. Safe flight.",
             "{ship}, clear of {station}. Good flying.",
+            "{ship}, you're clear. Safe travels.",
+            "{ship}, departure complete. Fly safe.",
+            "{ship}, {control}, we see you clear. Come back soon.",
         },
         ["undocked"] = new[]
         {
             "{ship}, we see you off the berth. Departure noted, safe flight.",
+            "{ship}, you left without a call, but we saw you go. Safe flight.",
+            "{ship}, unannounced departure noted. Fly safe.",
         },
         ["lost"] = new[]
         {
             "{ship}, {control}, we've lost your approach. Call again when inbound.",
+            "{ship}, we don't see you on approach any more. Call again when you're ready.",
+            "{ship}, approach cancelled, we've lost you. Call again.",
         },
         ["leaving"] = new[]
         {
             "{ship}, you're leaving our area. Approach cancelled.",
+            "{ship}, you're out of our space. Approach cancelled.",
+            "{ship}, looks like you're not stopping. Approach cancelled.",
         },
     };
+
+    /// <summary>
+    /// The Belter voice (/dock atc voice belter, or auto at a Belt station): the same calls in Belter creole mixed with
+    /// English, kept easy to read. The same placeholders as All.
+    /// </summary>
+    public static readonly Dictionary<string, string[]> Belter = new Dictionary<string, string[]>
+    {
+        ["request"] = new[]
+        {
+            "Oye, {control}, {ship} here. Mi want dock, sasa ke?",
+            "{control}, {ship}. Request docking, kopeng.",
+            "Oye {control}! {ship} coming in, need a berth.",
+            "{control}, is {ship}. Mi need berth, ya?",
+            "{ship} to {control}: mi ready to dock. Taki.",
+        },
+        ["approved"] = new[]
+        {
+            "Oye {ship}, {control}. Dock is gut. You go {pad}, na more than {speed} m/s inside 100 m, sasa ke?",
+            "{ship}, taki for calling. {pad} is for you. Keep under {speed} m/s inside 100 m.",
+            "Ya, {ship}. Come to {pad}, kopeng. Below {speed} m/s inside 100 m.",
+            "{ship}, {control}. Gut, gut. Berth {pad}. {speed} m/s max inside 100 m, or bosmang yell.",
+            "Oye {ship}! {pad} open for you. {speed} m/s inside 100 m, sasa ke?",
+        },
+        ["continue"] = new[]
+        {
+            "{ship}, {pad} still yours. Keep coming.",
+            "Oye {ship}, you still go {pad}, ya.",
+            "{ship}, na change. {pad}, kopeng.",
+        },
+        ["newpad"] = new[]
+        {
+            "Oye {ship}, change. You go {pad} now, sasa ke?",
+            "{ship}, new berth for you: {pad}.",
+            "{ship}, na that one. Go {pad}.",
+        },
+        ["noberth"] = new[]
+        {
+            "{ship}, {control}. Na berth free now, kopeng. Wait.",
+            "Oye {ship}, all full. Wait little, sasa ke?",
+        },
+        ["cleared"] = new[]
+        {
+            "{ship}, you lined up gut. Dock at {pad}, {final} m/s or less.",
+            "Oye {ship}, clear to dock at {pad}. Easy, {final} m/s.",
+            "{ship}, gut line. Come in to {pad}.",
+            "Ya, {ship}. {pad} waiting for you. Clear to dock.",
+        },
+        ["slow"] = new[]
+        {
+            "Oye {ship}! Too fast, slow down!",
+            "{ship}, slow, slow! Na want you in the wall, kopeng.",
+            "{ship}, you come in hot like inyalowda. Slow down.",
+            "Oye, {ship}! Speed down, sasa ke?",
+        },
+        ["goaround"] = new[]
+        {
+            "{ship}, you go past. Go around, line up again.",
+            "Oye {ship}, you miss it. Back out, try again, kopeng.",
+            "{ship}, na gut. Go around.",
+        },
+        ["docked"] = new[]
+        {
+            "{ship}, docked at {pad}. Welcome to {station}, beltalowda.",
+            "Oye {ship}, gut seal at {pad}. Welcome to {station}.",
+            "{ship}, you docked at {pad}. Taki, kopeng. Welcome.",
+            "Welcome to {station}, {ship}. Seal is gut at {pad}.",
+        },
+        ["depart"] = new[]
+        {
+            "Oye {control}, {ship} want to go.",
+            "{control}, {ship}. Ready to leave, sasa ke?",
+            "{control}, {ship} going out. Clear me, kopeng.",
+        },
+        ["departok"] = new[]
+        {
+            "{ship}, you clear to go. Release when ready, {speed} m/s until 100 m out.",
+            "Ya, {ship}. Go when ready, kopeng. Easy until 100 m.",
+            "Oye {ship}, departure gut. Undock when ready.",
+        },
+        ["clear"] = new[]
+        {
+            "{ship}, you clear. Gut flying, beltalowda.",
+            "Oye {ship}, clear of {station}. Taki, and go safe.",
+            "{ship}, you out. Mi pensa we see you again, kopeng.",
+        },
+        ["undocked"] = new[]
+        {
+            "{ship}, we see you off the berth. Go safe, kopeng.",
+            "Oye {ship}, you leave without asking? Go safe anyway.",
+        },
+        ["lost"] = new[]
+        {
+            "{ship}, {control}. Mi na see you now. Call again when coming in.",
+            "Oye {ship}, keting? We lose you. Call again.",
+        },
+        ["leaving"] = new[]
+        {
+            "{ship}, you leaving our space. Approach cancelled.",
+            "Oye {ship}, you going away. Na dock today, ya?",
+        },
+    };
+
+    /// <summary>The phrases for a voice: Belter, or the standard ones.</summary>
+    public static Dictionary<string, string[]> For(bool belter) => belter ? Belter : All;
+
+    /// <summary>Names that make a station Belter for the auto voice: Belt rocks and stations, the OPA.</summary>
+    public static readonly string[] BeltNames =
+    {
+        "Ceres", "Eros", "Tycho", "Pallas", "Vesta", "Hygiea", "Juno", "Medina", "Anderson", "Belt", "OPA", "Rock",
+        "Psyche", "Thule", "Hektor", "Trojan",
+    };
+
+    /// <summary>A station (or ship) name that sounds Belter: auto uses the Belter voice there.</summary>
+    public static bool BeltPlace(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        foreach (var w in name.Split(new[] { ' ', '-', '_', '.', ',', '\'', '(', ')', '[', ']' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var b in BeltNames)
+                if (w.Equals(b, StringComparison.OrdinalIgnoreCase) || (b.Length > 3 && w.StartsWith(b, StringComparison.OrdinalIgnoreCase))) return true;
+        return false;
+    }
+
+    /// <summary>The voices: auto (Belter at a Belt station, else standard), standard, belter.</summary>
+    public static readonly string[] Voices = { "auto", "standard", "belter" };
+
+    /// <summary>A voice's name tidied ("Belta" or "lang belta" = belter), or null when it's none.</summary>
+    public static string NormVoice(string v)
+    {
+        v = (v ?? "").Trim().ToLowerInvariant().Replace(" ", "");
+        if (v == "auto" || v == "") return "auto";
+        if (v == "standard" || v == "std" || v == "english" || v == "inner" || v == "inyalowda") return "standard";
+        if (v == "belter" || v == "belta" || v == "langbelta" || v == "creole" || v == "beltalowda") return "belter";
+        return null;
+    }
+
+    /// <summary>One of a call's phrases, filled in; variant picks which (any int).</summary>
+    public static string Text(string key, int variant, IDictionary<string, string> vars, bool belter)
+    {
+        if (!For(belter).TryGetValue(key, out var list) || list.Length == 0) return Text(key, variant, vars);
+        return Fill(list[Math.Abs(variant % list.Length)], vars);
+    }
 
     public static string Text(string key, int variant, IDictionary<string, string> vars)
     {
         if (!All.TryGetValue(key, out var list) || list.Length == 0) return key;
-        return Fill(list[Math.Abs(variant) % list.Length], vars);
+        return Fill(list[Math.Abs(variant % list.Length)], vars);
     }
 
     public static string Fill(string template, IDictionary<string, string> vars)
@@ -463,8 +670,11 @@ public static class ControlPhrases
 /// <summary>The Control panel's picture: a title and the latest lines (newest last), fading out after the last one.</summary>
 public static class ControlPanel
 {
-    /// <summary>Draws the panel w pixels wide at the canvas's origin (k = scale, 1 at 1080p); returns its height, 0 when nothing shows.</summary>
-    public static float Draw(ICanvas c, IList<ControlLine> lines, DockTheme theme, double now, double seconds, float w, float k, float maxH = float.MaxValue)
+    /// <summary>
+    /// Draws the panel w pixels wide at the canvas's origin (k = scale, 1 at 1080p); returns its height, 0 when nothing shows.
+    /// backing = how solid its dark background is (AtcBackground / 100): 1 solid, 0 none (only the edge mark and the text).
+    /// </summary>
+    public static float Draw(ICanvas c, IList<ControlLine> lines, DockTheme theme, double now, double seconds, float w, float k, float maxH = float.MaxValue, float backing = 1)
     {
         if (lines == null || lines.Count == 0) return 0;
         double age = now - lines[lines.Count - 1].Time;
@@ -495,7 +705,7 @@ public static class ControlPanel
         int starts = 0;
         foreach (var r in rows) if (r.First) starts++;
         float h = 2 * pad + head + rows.Count * lh + Math.Max(0, starts - 1) * gap;
-        c.Rect(0, 0, w, h, (theme.Background.A > 0 ? theme.Background : HudColor.Black).WithAlpha(0.6f * fade));
+        if (backing > 0.001f) c.Rect(0, 0, w, h, (theme.Background.A > 0 ? theme.Background : HudColor.Black).WithAlpha(0.6f * fade * Math.Min(1, backing)));
         c.Rect(0, 0, 3 * k, h, theme.Main.WithAlpha(fade));
         c.Text("DOCKING CONTROL", pad, pad - 2 * k, 14 * k, theme.Main.WithAlpha(0.9f * fade), TextAlign.Left, true);
         float y = pad + head;
@@ -520,7 +730,7 @@ public static class ControlPanel
     /// <summary>A made-up exchange for previews (the settings window, the PiP editor), with times just before now.</summary>
     public static List<ControlLine> Sample(double now)
     {
-        var d = new DockControl();
+        var d = new DockControl { Voice = "standard", Rng = new Random(1) };
         var at = new ControlInput { Seated = true, Ship = "Rocinante", HasDock = true, Station = "Tycho Station", Pad = "Dock B-3", PadId = 1, Range = 1500 };
         d.Request(now - 30, at);
         d.Update(now - 28, at);

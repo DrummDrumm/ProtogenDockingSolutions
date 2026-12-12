@@ -261,10 +261,27 @@ internal static class DockActions
     }
 }
 
-/// <summary>The full-screen dock camera's overlay and the PiP window, drawn right after the game world on the main thread.</summary>
-[HarmonyLib.HarmonyPatch(typeof(MyGuiScreenGamePlay), nameof(MyGuiScreenGamePlay.Draw))]
+/// <summary>The full-screen dock camera's overlay and the PiP window, drawn right after the game world on the main thread.
+/// Patched on the plugin's first Update, not in Init: on .NET 10 patching Draw compiles it at once, and the JIT inlines the
+/// small MyRenderProxy calls it makes (UpdateRenderEnvironment, SwitchPostprocessSettings). A plugin that patches those
+/// later in its own Init (Drydock's backdrop, skybox changers) would then never see the calls from Draw. By the first
+/// Update every plugin's Init has run, so their patched methods are already marked not to be inlined.</summary>
 internal static class GamePlayDrawPatch
 {
+    private static bool applied;
+
+    public static void Apply(HarmonyLib.Harmony harmony)
+    {
+        if (applied || harmony == null) return;
+        applied = true;
+        try
+        {
+            var draw = HarmonyLib.AccessTools.Method(typeof(MyGuiScreenGamePlay), nameof(MyGuiScreenGamePlay.Draw));
+            harmony.Patch(draw, postfix: new HarmonyLib.HarmonyMethod(typeof(GamePlayDrawPatch), nameof(Postfix)));
+        }
+        catch (Exception e) { Plugin.Log.Write("patching the gameplay screen's Draw failed, the dock camera and PiP won't show: " + e); }
+    }
+
     private static void Postfix(bool __result)
     {
         if (!__result || PlayGuard.Blocked) return;

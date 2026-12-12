@@ -26,6 +26,7 @@ public class Plugin : IPlugin
 
     public void Update()
     {
+        GamePlayDrawPatch.Apply(harmony);
         try
         {
             DockSettingsScreen.CheckHotkey();
@@ -57,6 +58,7 @@ public class Plugin : IPlugin
         try { harmony?.UnpatchAll("ProtogenDockingSolutions"); } catch { }
         DockPip.Dispose();
         DockHudAreas.Unload();
+        StarMapSignal.Unload();
     }
 
     internal static class Log

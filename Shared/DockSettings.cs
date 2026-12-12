@@ -106,6 +106,10 @@ public sealed class DockSettings
     public float AtcX = 1.5f, AtcY = 43f, AtcWidth = 30f, AtcHeight = 22f, AtcSeconds = 15f;
     /// <summary>The key that calls Control (request docking, or departure while docked), e.g. "Ctrl+Alt+R" ("" = none).</summary>
     public string AtcKey = "";
+    /// <summary>Control's voice: auto (Belter at a Belt station such as Ceres or Tycho, else standard), standard, belter.</summary>
+    public string AtcVoice = "auto";
+    /// <summary>Control panel: how solid its background is, 0 (none: text and edge only) to 100 (solid, the default).</summary>
+    public float AtcBackground = 100;
 
     /// <summary>The PiP pop-up range's limits, in metres.</summary>
     public const float NearMin = 5, NearMax = 300;
@@ -215,12 +219,16 @@ public sealed class DockSettings
         sb.AppendLine("AtcChat=" + (AtcChat ? "on" : "off"));
         sb.AppendLine("; AtcKey = a key that calls Control (docking, or departure while docked), e.g. Ctrl+Alt+R (empty = none)");
         sb.AppendLine("AtcKey=" + AtcKey);
+        sb.AppendLine("; AtcVoice = who talks: auto (Belter creole at a Belt station: Ceres, Tycho, Eros, Pallas, Vesta, OPA...), standard, belter");
+        sb.AppendLine("AtcVoice=" + AtcVoice);
         sb.AppendLine("; Control panel: AtcX / AtcY = left edge and top, AtcWidth / AtcHeight = its box (% of the screen; it grows to that height); AtcSeconds = how long a line stays (3-120)");
         sb.AppendLine("AtcX=" + F(AtcX));
         sb.AppendLine("AtcY=" + F(AtcY));
         sb.AppendLine("AtcWidth=" + F(AtcWidth));
         sb.AppendLine("AtcHeight=" + F(AtcHeight));
         sb.AppendLine("AtcSeconds=" + AtcSeconds.ToString("0", CultureInfo.InvariantCulture));
+        sb.AppendLine("; AtcBackground = how solid the Control panel's background is, 0 (none: text only) to 100 (solid)");
+        sb.AppendLine("AtcBackground=" + AtcBackground.ToString("0", CultureInfo.InvariantCulture));
         return sb.ToString();
     }
 
@@ -306,11 +314,13 @@ public sealed class DockSettings
                 case "AtcRange": if (Num(v, out var ar)) s.AtcRange = DockPipLayout.Clamp(ar, AtcRangeMin, AtcRangeMax); break;
                 case "AtcChat": if (TryBool(v, out var ac)) s.AtcChat = ac; break;
                 case "AtcKey": s.AtcKey = DockKeys.Norm(v); break;
+                case "AtcVoice": s.AtcVoice = ControlPhrases.NormVoice(v) ?? "auto"; break;
                 case "AtcX": if (Num(v, out var ax)) s.AtcX = DockPipLayout.Clamp(ax, 0, 95); break;
                 case "AtcY": if (Num(v, out var ay)) s.AtcY = DockPipLayout.Clamp(ay, 0, 95); break;
                 case "AtcWidth": if (Num(v, out var aw)) s.AtcWidth = DockPipLayout.Clamp(aw, ControlLayout.MinWidth, ControlLayout.MaxWidth); break;
                 case "AtcHeight": if (Num(v, out var ah)) s.AtcHeight = DockPipLayout.Clamp(ah, ControlLayout.MinHeight, ControlLayout.MaxHeight); break;
                 case "AtcSeconds": if (Num(v, out var asec)) s.AtcSeconds = DockPipLayout.Clamp(asec, 3, 120); break;
+                case "AtcBackground": if (Num(v, out var abg)) s.AtcBackground = DockPipLayout.Clamp(abg, 0, 100); break;
                 default:
                     if (k.StartsWith("Theme") && HudColor.TryParse(v, out var c)) s.Theme.Set(k.Substring(5), c);
                     break;

@@ -388,6 +388,9 @@ internal static class DockPip
     {
         ticksWithoutDraw = 0;
         Shown = default;
+        // the Star Map mod's full-screen map is open: no PiP over it, and no picture either (the render thread draws the
+        // camera picture from the request, so it has to go too, or the last frame stays up as a grey box)
+        if (StarMapSignal.MapOpen) { Clear(); return; }
         var s = DockConfig.Current;
         bool editing = Preview != null;
         try
