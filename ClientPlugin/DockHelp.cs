@@ -129,5 +129,9 @@ internal static class DockHelp
             "- Controls feel turned around: Steer from the camera is on for that view; switch it off there.\n" +
             "- The settings file is Storage\\ProtogenDockingSolutions\\DockingSolutions.ini in the game's AppData folder; " +
             "ships' own settings are in its Ships folder."),
+
+        ("BUGS, QUESTIONS AND REQUESTS",
+            "- Join the Protogen Systems Discord with the Discord button below, or at discord.gg/7385kKGj8T.\n" +
+            "- For a bug, say what you were doing and what happened. A screenshot or your game log helps; check the log for personal details before you post it."),
     };
 }

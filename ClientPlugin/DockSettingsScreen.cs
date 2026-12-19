@@ -483,6 +483,7 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         // Defaults and Close at the bottom right, clear of the Settings for box
         BottomButton("Close", 0.44f, bottom, null, () => CloseScreen());
         BottomButton("Defaults", 0.44f - ButtonW - 0.01f, bottom, "Every setting back to its default (the dock camera's spot per connector is kept).", ResetDefaults);
+        BottomButton("Discord", 0.44f - 2 * (ButtonW + 0.01f), bottom, DiscordLink.Tip, DiscordLink.Open);
         Controls.Add(new MyGuiControlLabel(new Vector2(0.44f, bottom - ButtonH - 0.012f), text: "Ctrl+Alt+D opens this window in game. Changes apply at once.",
             textScale: 0.7f, originAlign: MyGuiDrawAlignEnum.HORISONTAL_RIGHT_AND_VERTICAL_BOTTOM) { ColorMask = new Vector4(0.7f, 0.7f, 0.7f, 1) });
     }
@@ -561,7 +562,7 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
                 MyGuiConstants.BLANK_TEXTURE, originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP));
     }
 
-    /// <summary>The Help tab: the topics in a scrolling box, and Close.</summary>
+    /// <summary>The Help tab: the topics in a scrolling box, Discord and Close.</summary>
     private void Help(float top)
     {
         float bottom = m_size.Value.Y / 2 - 0.035f;
@@ -587,6 +588,7 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         }
         Controls.Add(box);
         BottomButton("Close", 0.44f, bottom, null, () => CloseScreen());
+        BottomButton("Discord", 0.44f - ButtonW - 0.01f, bottom, DiscordLink.Tip, DiscordLink.Open);
     }
 
     /// <summary>A bottom-row button, right edge at x.</summary>
