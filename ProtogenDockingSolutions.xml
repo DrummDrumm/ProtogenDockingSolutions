@@ -22,6 +22,7 @@
     A mod message API gives other plugins and mods the docking figures and the Assist sprites. Client-side only: nothing
     extra is sent to the server. Steering from the camera and the dampener only change the move and turn input your seat
     already sends.
+    Discord (help, bugs, requests): https://discord.gg/7385kKGj8T
   </Description>
   <!-- Only source code in the Directory entries listed in SourceDirectories is compiled. -->
   <SourceDirectories>
