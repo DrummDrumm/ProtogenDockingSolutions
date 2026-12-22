@@ -430,6 +430,11 @@ and steps its screens aside while the full-screen dock camera is up. Other plugi
 
 ## Changes
 
+**1.3.5**
+- **Dock camera:** `/dock on` while a camera block has the view (picked by you, or assigned to the Remote Control you
+  took) now asks you to leave that view first. Before, the dock camera turned on and straight off again.
+- `/dock offset` on foot says a Remote Control works too.
+
 **1.3.4**
 - **Remote Control:** the dock camera, PiP, guidance, steering, dampener and Docking Assist screens work while you fly
   a ship through a Remote Control block
