@@ -232,7 +232,7 @@ internal static class DockPip
     /// connected) closer to a dock than the range. It goes out of range a little further out than it came in, so it
     /// doesn't flicker at the edge, and once you're connected (no free connector near a dock).
     /// </summary>
-    private static void UpdateNear(MyCockpit cockpit)
+    private static void UpdateNear(MyShipController cockpit)
     {
         var s = DockConfig.Current;
         if (cockpit == null || !Needed(s)) { InRange = Near = DampInRange = false; watch.Clear(); dockedOn = null; return; }
@@ -397,10 +397,10 @@ internal static class DockPip
         try
         {
             bool fullAssist = FullAssist && !editing;
-            UpdateNear(MySession.Static?.ControlledEntity as MyCockpit);
+            UpdateNear(DockSeat.Current);
             if (!fullAssist && ((!Wanted && !editing) || DockCam.Showing || MyHud.CutsceneHud || (!MyHud.IsVisible && !editing))) { Clear(); return; }
             var cam = MySector.MainCamera;
-            var cockpit = MySession.Static?.ControlledEntity as MyCockpit;
+            var cockpit = DockSeat.Current;
             if (cam == null || (cockpit == null && !editing)) { Clear(); return; }
             var full = MyGuiManager.GetFullscreenRectangle();
             var (x, y, w, h) = fullAssist ? (0f, 0f, full.Width, full.Height) : DockPipLayout.Rect(Layout, full.Width, full.Height);
@@ -408,7 +408,7 @@ internal static class DockPip
             if (!fullAssist && !editing) (x, y) = DockPipAside.Place(x, y, w, h, full.Width, full.Height);
             Shown = new RectangleF(full.Left + x, full.Top + y, w, h);
 
-            string why = cockpit == null ? "SIT IN A COCKPIT" : null;
+            string why = cockpit == null ? "SIT IN A COCKPIT OR USE A REMOTE" : null;
             DockTrack t = null;
             MatrixD world = MatrixD.Identity;
             if (why == null)

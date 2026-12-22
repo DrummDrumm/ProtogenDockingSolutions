@@ -42,7 +42,8 @@ internal static class DockSteer
         Damping = false;
         try
         {
-            if (PlayGuard.Blocked || !(__instance is MyCockpit cockpit) || cockpit.CubeGrid?.Physics == null) return;
+            var cockpit = __instance; // a cockpit you sit in or a Remote Control you use
+            if (PlayGuard.Blocked || !(cockpit is MyCockpit || cockpit is MyRemoteControl) || cockpit.CubeGrid?.Physics == null) return;
             if (CameraFrame(cockpit, out var cam))
             {
                 // camera frame -> seat frame (both rotations only)
@@ -59,7 +60,7 @@ internal static class DockSteer
     }
 
     /// <summary>The camera whose picture you're looking at, if steering from it is switched on.</summary>
-    private static bool CameraFrame(MyCockpit cockpit, out MatrixD world)
+    private static bool CameraFrame(MyShipController cockpit, out MatrixD world)
     {
         world = MatrixD.Identity;
         var s = DockConfig.Current;
@@ -95,7 +96,7 @@ internal static class DockSteer
     {
         try
         {
-            var cockpit = MySession.Static?.ControlledEntity as MyCockpit;
+            var cockpit = DockSeat.Current;
             bool docking = cockpit != null && Docking(cockpit) != null;
             var s = DockConfig.Current;
             // steering from the camera takes over right now (the view that's up steers): Auto warns each time
@@ -133,7 +134,7 @@ internal static class DockSteer
     }
 
     /// <summary>Docking: the dock camera or PiP up, a dock in range and picked, not yet connected. The tracked pair, else null.</summary>
-    internal static DockTrack Docking(MyCockpit cockpit)
+    internal static DockTrack Docking(MyShipController cockpit)
     {
         if (cockpit?.CubeGrid == null || !(DockCam.Active || PipUp) || !DockPip.InRange) return null;
         var t = DockTrack.For(cockpit.CubeGrid);
@@ -142,7 +143,7 @@ internal static class DockSteer
 
     internal static bool PipUp => DockPip.Preview == null && DockPip.Shown.Width > 0;
 
-    private static void Dampen(MyCockpit cockpit, ref Vector3 move)
+    private static void Dampen(MyShipController cockpit, ref Vector3 move)
     {
         var s = DockConfig.Current;
         if (!s.Damp || !cockpit.ControlThrusters) return;

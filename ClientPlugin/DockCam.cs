@@ -15,12 +15,14 @@ namespace ProtogenDocking;
 /// The full-screen dock camera: the cockpit's own first-person view is moved to your connector's face, looking out along
 /// its axis, with the video-feed overlay and docking guidance drawn on top. You stay in the seat, so you keep flying.
 ///
-/// How: a postfix on MyCockpit's IMyCameraController.ControlCamera (called once a frame by MyGuiScreenGamePlay) sets the
-/// main camera's view matrix again. Nothing extra is rendered and nothing is sent: it's your own view, on this PC, from a
+/// How: a postfix on the camera controller's IMyCameraController.ControlCamera (called once a frame by
+/// MyGuiScreenGamePlay) sets the main camera's view matrix again: the cockpit's, or, while you fly through a Remote
+/// Control block, the controller the game keeps the view on then (your character, or the cockpit you sat in). Nothing extra is rendered and nothing is sent: it's your own view, on this PC, from a
 /// spot on your own ship (what a camera block there would show).
 ///
 /// Third person (V, or the controller's camera button) pauses it: the normal chase view and HUD come back; switch back
-/// to first person and the dock camera is there again. Which connectors: DockTrack (shared with the Docking Assist screens).
+/// to first person and the dock camera is there again. With a Remote Control, V pauses and resumes it the same way
+/// (the game's remote view has no first person of its own). Which connectors: DockTrack (shared with the Docking Assist screens).
 /// </summary>
 internal static class DockCam
 {
@@ -34,6 +36,8 @@ internal static class DockCam
     public static DockTrack Track { get; private set; }
     private static long cockpitId;
     private static bool? wasFirstPerson;
+    /// <summary>Flying through a Remote Control: the camera controller's first/third person when last looked at (a change is V).</summary>
+    private static bool remote, remoteView;
     private static DockReading reading;
     private static readonly DockScreen screen = new DockScreen();
     private static readonly SpriteListCanvas canvas = new SpriteListCanvas();
@@ -49,15 +53,16 @@ internal static class DockCam
     {
         if (!Active) return Start();
         if (!Suspended) return Describe();
+        if (remote) { Suspended = false; Say("Dock camera"); return ""; }
         try { if (MyEntities.TryGetEntityById(cockpitId, out MyCockpit c) && !c.Closed) c.IsInFirstPersonView = true; } catch { }
         return ""; // Update announces it
     }
 
     public static string Start()
     {
-        var cockpit = MySession.Static?.ControlledEntity as MyCockpit;
-        if (cockpit == null || cockpit.CubeGrid == null) return "Sit in a cockpit to use the dock camera.";
-        if (!Patch()) return "The dock camera couldn't hook the cockpit view (see the log).";
+        var cockpit = DockSeat.Current;
+        if (cockpit == null || cockpit.CubeGrid == null) return DockSeat.Need + " to use the dock camera.";
+        if (!Patch()) return "The dock camera couldn't hook the view (see the log).";
         var t = new DockTrack(cockpit.CubeGrid) { AutoPick = false };
         t.FindMine(true);
         if (t.MineList.Count == 0) return "No free connector on this ship for the dock camera.";
@@ -71,10 +76,17 @@ internal static class DockCam
         Track = t;
         SyncScreens();
         cockpitId = cockpit.EntityId;
-        try { wasFirstPerson = cockpit.IsInFirstPersonView; cockpit.IsInFirstPersonView = true; } catch { wasFirstPerson = null; }
+        remote = cockpit is MyRemoteControl;
+        if (remote)
+        {
+            // the game keeps the view on whoever holds the remote: leave its first/third person alone, V just pauses
+            wasFirstPerson = null;
+            try { remoteView = MySession.Static.CameraController?.IsInFirstPersonView ?? false; } catch { remoteView = false; }
+        }
+        else try { var seat = (MyCockpit)cockpit; wasFirstPerson = seat.IsInFirstPersonView; seat.IsInFirstPersonView = true; } catch { wasFirstPerson = null; }
         Active = true;
         Suspended = false;
-        return "Dock camera: " + Pair() + ". Third person (V) pauses it.";
+        return "Dock camera: " + Pair() + ". " + (remote ? "V pauses it." : "Third person (V) pauses it.");
     }
 
     public static string Stop(string why)
@@ -90,7 +102,7 @@ internal static class DockCam
         try { if (MySector.MainCamera != null) MySector.MainCamera.CameraSpring.Enabled = true; } catch { }
         Suspended = false;
         SyncScreens();
-        wasFirstPerson = null; reading = null; cockpitId = 0; Track = null;
+        wasFirstPerson = null; reading = null; cockpitId = 0; Track = null; remote = false;
         return why;
     }
 
@@ -155,11 +167,21 @@ internal static class DockCam
     /// <summary>First person and third person in the seat (what V does), for a toolbar slot (gamepad).</summary>
     public static string SwitchView()
     {
-        var cockpit = MySession.Static?.ControlledEntity as MyCockpit;
-        if (cockpit == null) return "Sit in a cockpit first.";
-        try { cockpit.IsInFirstPersonView = !cockpit.IsInFirstPersonView; } catch { }
+        var cockpit = DockSeat.Current;
+        if (cockpit == null) return DockSeat.Need + " first.";
+        if (cockpit is MyRemoteControl)
+        {
+            // the remote view has no first person: the toolbar slot pauses / resumes the dock camera, like V
+            if (!Active) return "Third person (remote control)";
+            Suspended = !Suspended;
+            Say(Suspended ? "Dock camera paused. Again to go back." : "Dock camera");
+            return "";
+        }
+        var seat = cockpit as MyCockpit;
+        if (seat == null) return "";
+        try { seat.IsInFirstPersonView = !seat.IsInFirstPersonView; } catch { }
         // the change is picked up (and announced) by Update
-        return Active ? "" : cockpit.IsInFirstPersonView ? "First person" : "Third person";
+        return Active ? "" : seat.IsInFirstPersonView ? "First person" : "Third person";
     }
 
     private static string Pair()
@@ -180,8 +202,8 @@ internal static class DockCam
         if (!Active) return;
         try
         {
-            var cockpit = MySession.Static?.ControlledEntity as MyCockpit;
-            if (cockpit == null || cockpit.EntityId != cockpitId || cockpit.Closed) { Say(Stop("Dock camera off (left the seat).")); return; }
+            var cockpit = DockSeat.Current;
+            if (cockpit == null || cockpit.EntityId != cockpitId || cockpit.Closed) { Say(Stop(remote ? "Dock camera off (left the remote control)." : "Dock camera off (left the seat).")); return; }
             var mine = Track.Mine;
             if (mine == null || mine.Closed || !mine.IsFunctional) { Say(Stop("Dock camera off (its connector is gone).")); return; }
             // a camera block (hotbar), turret or other view took over: that view is yours, the dock camera steps aside
@@ -194,12 +216,21 @@ internal static class DockCam
                 return;
             }
             // third person (V) = look around in the normal view; first person again = back on the dock camera
-            bool third = !cockpit.IsInFirstPersonView;
+            bool third;
+            if (remote)
+            {
+                // the remote view has no first person: each V (a first/third person change of the view's owner) pauses or resumes
+                bool v = false;
+                try { v = MySession.Static.CameraController?.IsInFirstPersonView ?? false; } catch { }
+                third = v != remoteView ? !Suspended : Suspended;
+                remoteView = v;
+            }
+            else third = (cockpit as MyCockpit)?.IsInFirstPersonView != true;
             if (third != Suspended)
             {
                 Suspended = third;
                 if (third) { try { if (MySector.MainCamera != null) MySector.MainCamera.CameraSpring.Enabled = true; } catch { } }
-                Say(third ? "Dock camera paused (third person). First person to go back." : "Dock camera");
+                Say(third ? (remote ? "Dock camera paused. V to go back." : "Dock camera paused (third person). First person to go back.") : "Dock camera");
             }
             Track.Tick();
             // docked: DockPip switches the views off after Views off after docking (DockedOff)
@@ -209,14 +240,14 @@ internal static class DockCam
 
     // ------------------------------------------------------------------ the view
 
-    private static bool Frame(MyCockpit cockpit, out MatrixD world)
+    private static bool Frame(MyShipController cockpit, out MatrixD world)
     {
         world = MatrixD.Identity;
         return Track != null && Track.Frame(cockpit.WorldMatrix.Up, cockpit.WorldMatrix.Forward, out world);
     }
 
     /// <summary>The full-screen dock camera's world matrix for this cockpit (the seat it was started from only).</summary>
-    internal static bool FrameOf(MyCockpit cockpit, out MatrixD world)
+    internal static bool FrameOf(MyShipController cockpit, out MatrixD world)
     {
         world = MatrixD.Identity;
         return Active && cockpit != null && cockpit.EntityId == cockpitId && Frame(cockpit, out world);
@@ -285,13 +316,13 @@ internal static class DockCam
     }
 
     /// <summary>Called by the camera patch: the view matrix for this cockpit, while the dock camera is on and you're in first person.</summary>
-    internal static bool TryView(MyCockpit cockpit, out MatrixD view)
+    internal static bool TryView(MyShipController cockpit, out MatrixD view)
     {
         view = MatrixD.Identity;
         if (!Active || cockpit == null || cockpit.EntityId != cockpitId) return false;
         try
         {
-            if (!cockpit.IsInFirstPersonView) return false;
+            if (remote ? Suspended : (cockpit as MyCockpit)?.IsInFirstPersonView != true) return false;
             if (!Frame(cockpit, out var world)) return false;
             view = MatrixD.Invert(world);
             return true;
@@ -311,17 +342,24 @@ internal static class DockCam
             var u = AccessTools.Method(typeof(MyCockpit), "VRage.Game.ModAPI.Interfaces.IMyCameraController.HandleUse");
             if (u != null) harmony.Patch(u, postfix: new HarmonyMethod(typeof(DockCam), nameof(HandleUsePostfix)));
             else Plugin.Log.Write("dock camera: MyCockpit.HandleUse not found (F won't leave the dock camera)");
+            // flying through a Remote Control from on foot, the view stays on your character: hook its camera too
+            var cc = typeof(Sandbox.Game.Entities.Character.MyCharacter);
+            var cm = AccessTools.Method(cc, "VRage.Game.ModAPI.Interfaces.IMyCameraController.ControlCamera");
+            var cu = AccessTools.Method(cc, "VRage.Game.ModAPI.Interfaces.IMyCameraController.HandleUse");
+            if (cm != null) harmony.Patch(cm, postfix: new HarmonyMethod(typeof(DockCam), nameof(ControlCameraPostfix)));
+            else Plugin.Log.Write("dock camera: MyCharacter.ControlCamera not found (no dock camera through a remote control from on foot)");
+            if (cu != null) harmony.Patch(cu, postfix: new HarmonyMethod(typeof(DockCam), nameof(HandleUsePostfix)));
             patched = true;
             return true;
         }
         catch (Exception e) { Plugin.Log.Write("dock camera patch failed: " + e); return false; }
     }
 
-    private static void HandleUsePostfix(MyCockpit __instance, ref bool __result)
+    private static void HandleUsePostfix(object __instance, ref bool __result)
     {
         try
         {
-            if (__result || !Showing || __instance == null || __instance.EntityId != cockpitId) return;
+            if (__result || !Showing || !Owns(__instance)) return;
             __result = true; // handled: you stay in the seat
             try { Sandbox.Game.GUI.MyGuiAudio.PlaySound(VRage.Audio.MyGuiSounds.HudClick); } catch { }
             Say(Stop("Dock camera off."));
@@ -335,15 +373,28 @@ internal static class DockCam
         try
         {
             var cc = MySession.Static?.CameraController as VRage.Game.Entity.MyEntity;
-            return cc != null && cc.EntityId != cockpitId;
+            return cc != null && cc.EntityId != ViewOwnerId();
         }
         catch { return false; }
     }
 
-    private static void ControlCameraPostfix(MyCockpit __instance, MyCamera currentCamera)
+    /// <summary>The entity whose view the dock camera takes over: the cockpit itself, or with a Remote Control the one
+    /// the game keeps the view on (the remote's previous controller: your character or the cockpit you sat in).</summary>
+    private static long ViewOwnerId()
     {
-        if (!Active || currentCamera == null || PlayGuard.Blocked) return;
-        if (!TryView(__instance, out var view)) return;
+        if (!remote) return cockpitId;
+        try { return (DockSeat.Current as MyRemoteControl)?.PreviousControlledEntity?.Entity?.EntityId ?? 0; }
+        catch { return 0; }
+    }
+
+    /// <summary>This camera controller is the one the dock camera drives now.</summary>
+    private static bool Owns(object controller) =>
+        controller is VRage.Game.Entity.MyEntity e && cockpitId != 0 && e.EntityId == ViewOwnerId() && DockSeat.Current?.EntityId == cockpitId;
+
+    private static void ControlCameraPostfix(object __instance, MyCamera currentCamera)
+    {
+        if (!Active || currentCamera == null || PlayGuard.Blocked || !Owns(__instance)) return;
+        if (!TryView(DockSeat.Current, out var view)) return;
         currentCamera.SetViewMatrix(view);
         // no seat sway or shake on a camera bolted to the hull
         currentCamera.CameraSpring.Enabled = false;
@@ -360,7 +411,7 @@ internal static class DockCam
         try
         {
             var cam = MySector.MainCamera;
-            var cockpit = MySession.Static?.ControlledEntity as MyCockpit;
+            var cockpit = DockSeat.Current;
             var t = Track;
             if (cam == null || cockpit == null || t?.Mine == null) return;
             var full = MyGuiManager.GetFullscreenRectangle();

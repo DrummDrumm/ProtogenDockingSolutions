@@ -6,7 +6,7 @@ internal static class DockHelp
     public static readonly (string Heading, string Text)[] Topics =
     {
         ("GETTING STARTED",
-            "1. Sit in a cockpit on a ship with a connector.\n" +
+            "1. Sit in a cockpit on a ship with a connector, or fly one through a Remote Control block.\n" +
             "2. Type /dock in chat, or put Dock Camera: on / off on the cockpit toolbar (G menu, search \"Dock\").\n" +
             "3. Your view moves to the connector's face. Fly the crosshair onto the dock and follow the line at the bottom: " +
             "TURN LEFT 12°, SLIDE RIGHT 1.2 M, SLOW DOWN, READY - LOCK. The diamond by the crosshair shows which way to turn: " +
@@ -18,6 +18,7 @@ internal static class DockHelp
             "- The crosshair is your connector's axis. Brackets mark the dock, rings mark its approach corridor.\n" +
             "- The strip at the bottom shows range, closing speed against a safe speed, offset, drift and alignment.\n" +
             "- V (third person) pauses it; first person brings it back. F leaves it and keeps you in the seat.\n" +
+            "- Through a Remote Control: V pauses and resumes it, F leaves it and keeps you on the remote.\n" +
             "- Full screen shows: the camera view, or the Docking Assist with the live picture (/dock mode).\n" +
             "- /dock next picks your next connector, /dock target the next dock. /dock offset moves the camera spot."),
 

@@ -19,7 +19,7 @@ internal static class DockScreens
     /// <summary>The connector pair the dock screens (and the feed) use on the ship you sit in, when the dock camera is off.</summary>
     public static DockTrack ScreensTrack()
     {
-        var cockpit = MySession.Static?.ControlledEntity as MyCockpit;
+        var cockpit = DockSeat.Current;
         return cockpit?.CubeGrid == null ? null : DockTrack.For(cockpit.CubeGrid);
     }
 
@@ -27,7 +27,7 @@ internal static class DockScreens
     public static string NextConnector()
     {
         var t = ScreensTrack();
-        if (t == null) return "Sit in a cockpit first.";
+        if (t == null) return DockSeat.Need + " first.";
         if (t.MineList.Count == 0) t.FindMine(false);
         if (t.MineList.Count == 0) return "No connector on this ship.";
         t.AutoPick = false;
@@ -42,7 +42,7 @@ internal static class DockScreens
     public static string NextTarget()
     {
         var t = ScreensTrack();
-        if (t == null) return "Sit in a cockpit first.";
+        if (t == null) return DockSeat.Need + " first.";
         if (t.Mine == null) return "No connector on this ship.";
         t.Scan();
         if (t.Targets.Count < 2) return t.Target == null ? "No dock in range." : "Only one dock in range: " + DockTrack.Name(t.Target) + ".";

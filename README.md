@@ -50,13 +50,26 @@ and docking guidance on top. You stay in the seat, so you keep flying.
 - **Third person** (V, or the controller's camera button) pauses it and brings back the normal chase view. Go back to
   first person and the dock camera returns.
 - **Leave it like a camera block's view:** F (Use), or X on a controller, turns the full-screen dock camera off and keeps you in the seat; press it again to leave the seat as usual. Picking a camera block on the hotbar (or any other view taking over) also turns it off, so that camera's picture shows.
-- It switches off by itself 2.5 s after the connector locks, or when you leave the seat.
-- How it works: a postfix on the cockpit's `ControlCamera` sets the camera from the connector. Nothing extra is rendered.
+- It switches off by itself 2.5 s after the connector locks, or when you leave the seat (or the remote control).
+- How it works: a postfix on the cockpit's `ControlCamera` (with a Remote Control, on the view's owner: your character or the cockpit you sit in) sets the camera from the connector. Nothing extra is rendered.
 
 **Docking Assist view:** `/dock mode assist` (or the toolbar's **Dock Camera: camera view / Docking Assist**) makes the
 full-screen dock camera show the Docking Assist across the screen, with the live camera picture in its view box and the
 scope, gauges and next step beside it. `/dock mode cam` goes back to the camera view with its guidance. The assist view
 renders the picture the way the PiP does, so it follows the PiP's quality preset (at least 720 px tall).
+
+## Remote-controlled ships
+
+Everything here also works while you fly a ship through a **Remote Control** block, for drones, unmanned miners and
+other remotely operated craft: the dock camera, the PiP, the guidance, steering from the camera, the docking dampener
+and the Docking Assist screens all use the remotely controlled ship and its connectors, as if you sat in its cockpit.
+
+- The game's remote view has no first person of its own, so **V** pauses and resumes the full-screen dock camera
+  (the toolbar's view switch does the same). **F** turns the dock camera off and keeps you on the remote; press it
+  again to let go of the remote as usual.
+- Picking a camera block on the hotbar turns the dock camera off, as in a cockpit.
+- On SDX2 the remote ship still follows the server's drone rules, and it is concealed (and stops) beyond 25 km of any
+  player.
 
 ## Picture-in-picture dock camera
 
@@ -416,6 +429,11 @@ and steps its screens aside while the full-screen dock camera is up. Other plugi
 (`/dock theme auto`).
 
 ## Changes
+
+**Unreleased**
+- **Remote Control:** the dock camera, PiP, guidance, steering, dampener and Docking Assist screens work while you fly
+  a ship through a Remote Control block
+  ([#2](https://github.com/DrummDrumm/ProtogenDockingSolutions/issues/2)).
 
 **1.3.3**
 - **Turn cue** and a **Look** tab in the settings, with a new *Sleek* style, and a whole-HUD preview where the PiP can
