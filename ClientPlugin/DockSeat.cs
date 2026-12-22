@@ -20,9 +20,6 @@ internal static class DockSeat
         }
     }
 
-    /// <summary>You're flying through a Remote Control block.</summary>
-    public static bool Remote => MySession.Static?.ControlledEntity is MyRemoteControl;
-
     /// <summary>The words for "be in control of a ship", for messages.</summary>
     public const string Need = "Sit in a cockpit or use a remote control";
 }
