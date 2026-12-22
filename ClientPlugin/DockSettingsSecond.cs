@@ -55,7 +55,6 @@ internal sealed partial class DockSettingsScreen
         if (!monitors.Exists(m => m.Key == saved)) monitors.Add(new KeyValuePair<string, string>(saved, "Not available now"));
         Combo("Monitor", "The monitor it stands on. The one the game is on is never used, so it isn't listed. Auto: with the other plugins' windows.",
             monitors.Select(m => m.Value).ToList(), monitors.FindIndex(m => m.Key == saved), i => { previewDevice = null; DockSecondScreen.SetMonitor(monitors[i].Key); });
-        Slider("Share", ToSharePos(s.SecondScreenShare), 0, 1, v => DockSecondScreen.SetShare(ShareAt(v)), v => ShareAt(v) + " %");
         Check("Fill its place", "Without a border, filling its place (off: a normal window you move; double-click the window to switch). " +
             "On a shared screen every window fills its place.", s.SecondScreenFill, v => DockSecondScreen.SetFillSetting(v));
         if (s.SecondScreen && !DockSecondScreen.HasMonitor)
@@ -63,57 +62,36 @@ internal sealed partial class DockSettingsScreen
             Note(DockSecondScreen.NeedsMonitor + ": it stays on here and opens by itself");
             Note("once one is connected.");
         }
-        else
-        {
-            Note("Hidden with its button or close button: the bar brings it back,");
-            Note("and the next world opens it again.");
-        }
 
         var hub = DockSecondScreen.Hub;
         Section("SHARED SECOND SCREEN");
-        Button("Edit on 2nd screen", "Puts the layout editor over the second screen: drag each window to move it, an edge or corner to size it. " +
+        PluginRow(null, null, "Edit layout", "Puts the layout editor over the second screen: drag each window to move it, an edge or corner to size it; Displays switches windows on and off. " +
             "Done (top right) ends it. The Edit layout button in the second screen's row of buttons does the same.", () =>
             {
                 if (!DockSecondScreen.HasMonitor) secondNote = DockSecondScreen.NeedsMonitor + ".";
                 else if (hub == null || !hub.StartEdit()) secondNote = SecondScreenHub.EditingAny ? "The layout is already being edited on the second screen." : "No second screen is on to edit.";
                 else secondNote = "Editing the layout on the second screen: Done (top right) ends it.";
-                RecreateControls(false);
+            },
+            "Reset layout", "Every window back to its automatic place, sized to fit the monitor and what it shows.", () =>
+            {
+                SecondScreenHub.ResetLayout();
+                DockSecondScreen.Relayout();
+                secondNote = "Every window is back in its automatic place.";
             });
-        Button("Reset layout", "Every window back to its automatic place: the 3D Star Map takes the rest of the monitor, the others share a column beside it.", () =>
-        {
-            SecondScreenHub.ResetLayout();
-            DockSecondScreen.Relayout();
-            secondNote = "Every window is back in its automatic place.";
-            RecreateControls(false);
-        });
 
-        Section("PLUGINS ON IT");
-        var all = hub?.All() ?? new List<SecondScreenHub.Member>();
-        if (all.Count == 0) Note("No Protogen plugin with a second screen is loaded.");
-        foreach (var m in all)
-        {
-            var mm = m;
-            bool on = mm.Read("On", mm.Wanted);
-            string state = !on ? "off" : !mm.Wanted ? "on" : mm.Shown ? "shown" : "hidden";
-            PluginRow(Short(mm.Name, 15) + ": " + state, mm.Name + "'s second-screen window.",
-                mm.Wanted ? (mm.Shown ? "Hide" : "Show") : null, "Shows or hides its window for now (not saved: the next world opens it again).",
-                () => { try { mm.SetShown(!mm.Shown); } catch { } },
-                on ? "Turn off" : "Turn on", "Switches " + mm.Name + "'s second screen on or off (saved in its own settings).",
-                () => { if (!mm.Write("On", !on)) secondNote = "Switch " + mm.Name + " in its own settings (update it for this)."; });
-        }
+        Section("WINDOWS");
+        if (hub == null || hub.All().Count == 0) Note("No Protogen plugin with a second screen is loaded.");
+        else y = SecondScreenKeys.Add(Controls, hub, labelX, y, controlX + controlW - labelX, m_size.Value.Y / 2 - 0.12f, said => { secondNote = said; DockSecondScreen.Relayout(); RecreateControls(false); });
         if (!string.IsNullOrEmpty(secondNote)) Note(secondNote);
     }
-
-    private static float ToSharePos(int pct) => (Math.Max(10, Math.Min(70, pct)) - 10) / 60f;
-    private static int ShareAt(float pos) => (int)Math.Round(10 + Math.Max(0, Math.Min(1, pos)) * 60);
 
     private static string Short(string s, int n) => s == null || s.Length <= n ? s : s.Substring(0, Math.Max(1, n - 1)) + "\u2026";
 
     /// <summary>A label and up to two half-width buttons (a null text leaves its place empty).</summary>
     private void PluginRow(string text, string tip, string a, string aTip, Action aClick, string b, string bTip, Action bClick)
     {
-        Label(text, tip);
-        float bw = controlW / 2, bx = controlX;
+        if (text != null) Label(text, tip);
+        float x0 = text != null ? controlX : labelX, bw = (controlX + controlW - x0) / 2, bx = x0;
         foreach (var (t, tt, click) in new[] { (a, aTip, aClick), (b, bTip, bClick) })
         {
             if (t != null)
