@@ -62,6 +62,12 @@ internal static class DockCam
     {
         var cockpit = DockSeat.Current;
         if (cockpit == null || cockpit.CubeGrid == null) return DockSeat.Need + " to use the dock camera.";
+        // a camera block or turret has the view (a Remote Control can bring up its assigned camera): Update would switch off at once
+        if (OtherView(cockpit))
+        {
+            string view = ViewName();
+            return "Leave the " + (view == null ? "current view" : "camera view (" + view + ")") + " first, then turn on the dock camera.";
+        }
         if (!Patch()) return "The dock camera couldn't hook the view (see the log).";
         var t = new DockTrack(cockpit.CubeGrid) { AutoPick = false };
         t.FindMine(true);
@@ -142,7 +148,7 @@ internal static class DockCam
     public static string Offset(string[] args)
     {
         var t = Active ? Track : DockScreens.ScreensTrack();
-        if (t == null) return "Sit in a cockpit first.";
+        if (t == null) return DockSeat.Need + " first.";
         if (t.Mine == null) { t.FindMine(false); if (t.MineList.Count > 0) { t.MineIndex = 0; t.Mine = t.MineList[0]; } }
         var mine = t.Mine;
         if (mine == null) return "No connector on this ship.";
@@ -209,10 +215,10 @@ internal static class DockCam
             // a camera block (hotbar), turret or other view took over: that view is yours, the dock camera steps aside
             if (OtherView())
             {
-                string who = (MySession.Static.CameraController as Sandbox.Game.Entities.Cube.MyTerminalBlock)?.CustomName?.ToString();
+                string who = ViewName();
                 Suspended = true; // so Stop leaves the seat's first/third person alone
                 Stop("");
-                Say("Dock camera off" + (string.IsNullOrEmpty(who) ? "" : " (" + who + ")") + ".");
+                Say("Dock camera off" + (who == null ? "" : " (" + who + ")") + ".");
                 return;
             }
             // third person (V) = look around in the normal view; first person again = back on the dock camera
@@ -368,22 +374,36 @@ internal static class DockCam
     }
 
     /// <summary>Another view (a camera block picked on the hotbar, a turret, spectator) has taken over from the cockpit.</summary>
-    private static bool OtherView()
+    private static bool OtherView() => OtherView(ViewOwnerId());
+
+    /// <summary>The same for a controller the dock camera isn't on yet.</summary>
+    private static bool OtherView(MyShipController control) =>
+        OtherView(control is MyRemoteControl rc ? RemoteViewOwnerId(rc) : control.EntityId);
+
+    private static bool OtherView(long owner)
     {
         try
         {
             var cc = MySession.Static?.CameraController as VRage.Game.Entity.MyEntity;
-            return cc != null && cc.EntityId != ViewOwnerId();
+            return cc != null && cc.EntityId != owner;
         }
         catch { return false; }
     }
 
+    /// <summary>The name of the block that has the view now, or null.</summary>
+    private static string ViewName()
+    {
+        string name = (MySession.Static?.CameraController as Sandbox.Game.Entities.Cube.MyTerminalBlock)?.CustomName?.ToString();
+        return string.IsNullOrEmpty(name) ? null : name;
+    }
+
     /// <summary>The entity whose view the dock camera takes over: the cockpit itself, or with a Remote Control the one
     /// the game keeps the view on (the remote's previous controller: your character or the cockpit you sat in).</summary>
-    private static long ViewOwnerId()
+    private static long ViewOwnerId() => remote ? RemoteViewOwnerId(DockSeat.Current as MyRemoteControl) : cockpitId;
+
+    private static long RemoteViewOwnerId(MyRemoteControl control)
     {
-        if (!remote) return cockpitId;
-        try { return (DockSeat.Current as MyRemoteControl)?.PreviousControlledEntity?.Entity?.EntityId ?? 0; }
+        try { return control?.PreviousControlledEntity?.Entity?.EntityId ?? 0; }
         catch { return 0; }
     }
 
