@@ -430,10 +430,11 @@ and steps its screens aside while the full-screen dock camera is up. Other plugi
 
 ## Changes
 
-**Unreleased**
+**1.3.4**
 - **Remote Control:** the dock camera, PiP, guidance, steering, dampener and Docking Assist screens work while you fly
   a ship through a Remote Control block
   ([#2](https://github.com/DrummDrumm/ProtogenDockingSolutions/issues/2)).
+- A Discord button in the settings window, and the Protogen Systems Discord link in the Help tab.
 
 **1.3.3**
 - **Turn cue** and a **Look** tab in the settings, with a new *Sleek* style, and a whole-HUD preview where the PiP can
