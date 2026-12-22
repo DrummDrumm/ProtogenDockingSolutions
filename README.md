@@ -438,9 +438,12 @@ and steps its screens aside while the full-screen dock camera is up. Other plugi
 
 ## Changes
 
-**Unreleased**
+**1.3.6**
 - **Docking Control:** rewritten dialogue. Lines are built from parts and follow how the docking goes, you read calls
-  back, Control assigns berth names instead of reading out connector block names, the Belter creole is corrected, and Mars and Earth stations have their own manner.
+  back, and Control assigns berth names instead of reading out connector block names. The Belter creole is corrected,
+  and Mars and Earth stations have their own manner.
+- **Second screen:** the Docking Assist can open in its own window on another monitor (settings, 2nd Screen tab). Off by
+  default.
 
 **1.3.5**
 - **Dock camera:** `/dock on` while a camera block has the view (picked by you, or assigned to the Remote Control you
