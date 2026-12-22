@@ -72,7 +72,9 @@ internal static class DockHelp
             "- The panel and the PiP hide while a full-screen star map, a menu or another window is open.\n" +
             "- The PiP moves to the nearest free spot while another plugin's window (Target View...) is up where it is set.\n" +
             "- Voice (Settings tab, or /dock atc voice): Auto answers in Belter creole at Belt stations (Ceres, Tycho, Eros, Pallas, Vesta, the OPA...) " +
-            "and in standard radio talk elsewhere; or always Standard, or always Belter. Each call has several wordings, never the same one twice running.\n" +
+            "and in standard radio talk elsewhere; or always Standard, or always Belter. Mars and Earth stations have their own manner.\n" +
+            "- Control gives each connector its own berth name (Berth C-12, Dock 27...), whatever the block is called; the assist guides you to it.\n" +
+            "- You read Control's calls back, and the talk follows how the docking goes: repeated warnings get sharper, and a station you've docked at before may know you.\n" +
             "- Panel background (Settings tab): how solid the panel's dark backing is, from Solid down to None (only its text and edge mark). " +
             "On Virtual Displays the Comms console follows its own background setting."),
 

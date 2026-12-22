@@ -143,7 +143,7 @@ internal sealed partial class DockSettingsScreen : MyGuiScreenBase
             s.LcdFeed, v => Set(x => x.LcdFeed = v));
 
         Section("DOCKING CONTROL");
-        Combo("Radio calls", "Air-traffic-control style calls for your own docking: you ask for docking, Control approves it and names your connector, " +
+        Combo("Radio calls", "Air-traffic-control style calls for your own docking: you ask for docking, Control approves it and assigns you a berth, " +
             "then reduce speed, go around, cleared to dock, docked and departure cleared. Flavour only: no real traffic, nothing is sent (/dock atc).\n" +
             "Panel + chat: the lines also go into your chat, shown to you only.",
             new[] { "Off", "Panel", "Panel + chat" }, !s.Atc ? 0 : s.AtcChat ? 2 : 1, i => { Set(x => { x.Atc = i > 0; x.AtcChat = i == 2; }); if (i == 0) DockControlRun.Control.Reset(); });

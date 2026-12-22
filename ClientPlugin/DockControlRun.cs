@@ -77,7 +77,7 @@ internal static class DockControlRun
             input.Docked = true;
             input.DockedStation = other.CubeGrid.DisplayName ?? "";
             input.DockedIsShip = !other.CubeGrid.IsStatic;
-            input.DockedPad = DockTrack.Name(other);
+            input.DockedPadId = other.EntityId;
             return input;
         }
 
@@ -89,7 +89,6 @@ internal static class DockControlRun
         input.HasDock = true;
         input.Station = dock.CubeGrid.DisplayName ?? "";
         input.StationIsShip = !dock.CubeGrid.IsStatic;
-        input.Pad = DockTrack.Name(dock);
         input.PadId = dock.EntityId;
         input.Range = Vector3D.Distance(mine.ConstraintPositionWorld(), dock.ConstraintPositionWorld());
 
@@ -212,7 +211,8 @@ internal static class DockControlRun
         screen.Radio = null;
         var s = DockConfig.Current;
         if (!s.Atc || Control.Lines.Count == 0) return;
-        var last = Control.Lines[Control.Lines.Count - 1];
+        var last = Control.Headline; // not your read-back: it would push the instruction out
+        if (last == null) return;
         double age = DockClock.Now - last.Time;
         if (age >= s.AtcSeconds + 2) return;
         screen.Radio = last;

@@ -154,7 +154,7 @@ so nothing extra goes to the server.
 
 Off by default. `/dock atc on`, the toolbar's **Docking Control: on / off**, or **Radio calls** in the settings window
 (Ctrl+Alt+D) adds air-traffic-control style radio
-calls to your own docking: you ask for docking, *Control* approves it and names your connector, and as you come in it
+calls to your own docking: you ask for docking, *Control* approves it and assigns you a berth, and as you come in it
 says "reduce speed", "go around", "cleared to dock", "docked" and, when you ask, "departure cleared".
 
 It's flavour only. There's no real controller, queue or other traffic: every call follows your own ship and the dock
@@ -175,10 +175,18 @@ your PC only, sends nothing, and other players hear nothing.
   - a new berth when Docking Solutions settles on another connector;
   - "docked", "departure cleared" and "safe flight";
   - "approach cancelled" when the dock is out of sight for 8 s or you fly well out of range.
-- **Voice:** each call has several wordings and never uses the same one twice running. **Voice** in the settings window
-  or `/dock atc voice auto | standard | belter` picks who talks: *Auto* (the default) answers in Belter creole mixed with
-  English at a Belt station (a name with Ceres, Tycho, Eros, Pallas, Vesta, Hygiea, Medina, Anderson, Belt, OPA...) and in
-  standard radio talk elsewhere. *"Oye Rocinante! Dock B-3 open for you. 10 m/s inside 100 m, sasa ke?"*
+- **Berths:** Control gives each connector an official-sounding name of its own (*Berth C-12*, *Dock 27*, *Bay Delta-4*;
+  *Docking Port 2* on a ship), whatever the block is called. A connector keeps its name, and a station uses one style.
+  Docking Solutions guides you to the right one, so there's nothing to look up.
+- **Conversation:** each call is put together from parts, so it comes out many ways and wordings aren't reused until
+  others have had a turn. The talk follows how it's going: you give your distance and read Control's calls back, a second
+  speed warning is sharper than the first, a clean or a messy docking gets a remark, and a station you've docked at
+  since the game started may welcome you back.
+- **Voice:** **Voice** in the settings window or `/dock atc voice auto | standard | belter` picks who talks. *Auto* (the
+  default) answers in Belter creole mixed with English at a Belt station (a name with Ceres, Tycho, Eros, Pallas, Vesta,
+  Hygiea, Medina, Anderson, Belt, OPA...) and in standard radio talk elsewhere. Stations named for Mars (or MCRN) sound
+  more military and those named for Earth, Luna or the UN more official.
+  *"Ko, Rocinante. Dock 27, im gutegow. 10 m/s inside 100 m, sasa ke?"*
 - **Panel background:** in the settings window, from *Solid* down to *None*, where only the text and the edge mark stay
   over the game. On Virtual Displays the Comms console's DOCK channel follows that plugin's own background setting.
 - **Out of the way:** the panel, the PiP and the dock camera's overlay hide while a full-screen star map (the Star Map mod's or the 3D Star Map plugin's), the pause menu or another window is open, and come back when it closes. Chat doesn't hide them. While another plugin's window that's up (Target View, a map's destination view) sits where the PiP is set, the PiP moves to the nearest free spot (beside that window, or a free corner) and goes back when that window closes.
@@ -429,6 +437,10 @@ and steps its screens aside while the full-screen dock camera is up. Other plugi
 (`/dock theme auto`).
 
 ## Changes
+
+**Unreleased**
+- **Docking Control:** rewritten dialogue. Lines are built from parts and follow how the docking goes, you read calls
+  back, Control assigns berth names instead of reading out connector block names, the Belter creole is corrected, and Mars and Earth stations have their own manner.
 
 **1.3.5**
 - **Dock camera:** `/dock on` while a camera block has the view (picked by you, or assigned to the Remote Control you

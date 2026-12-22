@@ -1,0 +1,183 @@
+Tycho Station, visit 1
+  Rocinante: Tycho Control, Rocinante. Mi wanya dock, ya?
+  Tycho Control: Rocinante, mi pochuye. Milowda give you Bay 50. Na more dan 10 m/s inside 100 m. Thrusters only, close in.
+  Rocinante: Ko. Bay 50, under 10 inside a hundred. Taki taki.
+  Tycho Control: Oye, Rocinante, straight and gut. Bay 50 gutegow.
+  Tycho Control: Seal im gut, Rocinante. Gut to have you xiya.
+  Rocinante: Oye, Tycho Control, Rocinante at Bay 50. Time to go.
+  Tycho Control: Ko, Rocinante. Clear to go. Na more dan 10 m/s until 100 m.
+  Rocinante: Mi pochuye. Clamps off. Oyedeng.
+  Tycho Control: Oye, Rocinante, clear of Tycho Station. Go gut, and kom back.
+Tycho Station, visit 2
+  Rocinante: Tycho Control, dis da Rocinante. You have a berth ke?
+  Tycho Control: Oye, Rocinante! Back wamotim, ke? Bay 50 for you. 10 m/s max inside 100 m.
+  Rocinante: Bay 50, mi pochuye. Rocinante ando kom.
+  Tycho Control: Rocinante, you kom in hot. Brake, brake.
+  Rocinante: Ya. Rocinante ando brake.
+  Tycho Control: Ya, dat's da way, Rocinante. Kom in, 4 m/s.
+  Tycho Control: Ko, Rocinante. Clamps on. Wa koming gut. Bosmang say hello.
+  Rocinante: Oye, Tycho Control. Rocinante gutegow. Milowda gonya go.
+  Tycho Control: Ya, Rocinante, go go. 10 m/s until 100 m out.
+  Rocinante: Ya, copy. Taki taki for da berth.
+  Tycho Control: Rocinante, you clear. Oyedeng.
+Tycho Station, visit 3
+  Rocinante: Oye, Tycho Control! Rocinante xiya, 1.5 km out. Milowda need a berth.
+  Tycho Control: Rocinante, kopeng! Milowda sasa you. Bay 50. Keep under 10 m/s inside 100 m.
+  Rocinante: Ko. Bay 50, under 10 inside a hundred. Taki taki.
+  Tycho Control: Rocinante, you on da line. Clear to dock, 4 m/s or less.
+  Tycho Control: Gut, gut, Rocinante! Bap sealed, kowl gut. First drink on you.
+  Rocinante: Tycho Control, Rocinante. Mi wanya go, kopeng.
+  Tycho Control: You go already, Rocinante? Ko. Na more dan 10 m/s until 100 m.
+  Rocinante: Mi pochuye. Oyedeng, kopeng.
+  Tycho Control: Kowl clear, Rocinante. Fly gut.
+Tycho Station, visit 4
+  Rocinante: Oye, Tycho Control. Da Rocinante ando kom, 1.5 km out. Looking for a berth.
+  Tycho Control: Ko, Rocinante. Bay 50, im gutegow. 10 m/s inside 100 m, sasa ke?
+  Rocinante: Bay 50, mi pochuye. Rocinante ando kom.
+  Tycho Control: Rocinante, na so fash. Speed down, ya?
+  Rocinante: Mi pochuye. Slowing down.
+  Tycho Control: Setop, Rocinante! Slow down. You fly like inyalowda.
+  Rocinante: Na so fash, mi pochuye.
+  Tycho Control: Na, na, Rocinante. Back off and kom wamotim, pochuye ke?
+  Tycho Control: Rocinante, now im gut. Bay 50 gutegow.
+  Tycho Control: Back at Tycho Station, Rocinante. Gut seal. Gut, gut.
+  Rocinante: Tycho Control, Rocinante. Da bap sealed, kowl gutegow. Ready to leave.
+  Tycho Control: Rocinante, Tycho Control. Clamps for you. 10 m/s until 100 m out, sasa ke?
+  Rocinante: Taki taki, Tycho Control. Rocinante ando go.
+  Tycho Control: Oye, Rocinante, clear of Tycho Station. Go gut, and kom back.
+Ganymede Yard, visit 1
+  Rocinante: Ganymede Yard Control, Rocinante on approach. Request permission to dock.
+  Ganymede Yard Control: Rocinante, Ganymede Yard Control. Transponder checks out. Bay 50 is open for you. Hold it to 10 m/s inside 100 m.
+  Rocinante: Bay 50, under 10 m/s inside 100 m. Rocinante.
+  Ganymede Yard Control: Rocinante, looking good. Cleared to dock, 4 m/s or less.
+  Ganymede Yard Control: Textbook, Rocinante. Hard dock confirmed. Welcome to Ganymede Yard.
+  Rocinante: Ganymede Yard Control, Rocinante at Bay 50, ready to depart.
+  Ganymede Yard Control: Rocinante, confirmed. Clamps are yours to release. 10 m/s until you're 100 m out.
+  Rocinante: Acknowledged, thanks for the berth. Rocinante.
+  Ganymede Yard Control: You're free and clear, Rocinante. See you next time.
+Ganymede Yard, visit 2
+  Rocinante: Ganymede Yard Control, Rocinante. We're 1.5 km out and looking for a berth.
+  Ganymede Yard Control: Rocinante, Ganymede Yard Control. Good to see you again. Take Bay 50. Speed limit's 10 m/s inside 100 m.
+  Rocinante: Copy that, Bay 50. 10 inside a hundred. Rocinante.
+  Ganymede Yard Control: Rocinante, brake now. You're over the limit.
+  Ganymede Yard Control: Rocinante, that's more like it. Bay 50 is ready for you.
+  Ganymede Yard Control: Clamps engaged, Rocinante. Welcome back to Ganymede Yard.
+  Rocinante: Ganymede Yard Control, Rocinante. We're sealed up, request permission to depart.
+  Ganymede Yard Control: Rocinante, Ganymede Yard Control. You're cleared to depart. Keep it to 10 m/s for the first 100 m.
+  Rocinante: Cleared to depart, roger. Rocinante.
+  Ganymede Yard Control: Rocinante, you're clear of the clamps. Watch yourself out there.
+Ganymede Yard, visit 3
+  Rocinante: Ganymede Yard Control, Rocinante, inbound at 1.5 km. Requesting a berth.
+  Ganymede Yard Control: Rocinante, Ganymede Yard Control. Back again? Bay 50 is open. 10 m/s inside 100 m.
+  Rocinante: Understood, heading for Bay 50. Rocinante.
+  Ganymede Yard Control: Rocinante, you're right down the middle. Bay 50 is ready for you.
+  Ganymede Yard Control: Rocinante, we show a good seal at Bay 50. Welcome to Ganymede Yard.
+  Rocinante: Ganymede Yard Control, this is Rocinante. Reactor's warm. Requesting clearance to undock.
+  Ganymede Yard Control: Rocinante, short visit. You're clear to go. Release when ready.
+  Ganymede Yard Control: Rocinante, we show you clear of Ganymede Yard. Fly safe.
+Ganymede Yard, visit 4
+  Rocinante: Hailing Ganymede Yard Control. This is Rocinante, 1.5 km out. Requesting docking.
+  Ganymede Yard Control: Welcome back, Rocinante. Bay 50 this time. Hold it to 10 m/s inside 100 m.
+  Rocinante: Bay 50, under 10 m/s inside 100 m. Rocinante.
+  Ganymede Yard Control: Rocinante, that's too fast for the docks. Back it off.
+  Rocinante: Roger, bringing it down. Rocinante.
+  Ganymede Yard Control: Rocinante, speed, again. Ease off.
+  Rocinante: Braking. Rocinante.
+  Ganymede Yard Control: Rocinante, you've overshot. Back off and try again.
+  Ganymede Yard Control: Rocinante, now you've got it. Cleared to dock.
+  Ganymede Yard Control: Got there in the end, Rocinante. Clamps locked, seal's holding. Welcome to Ganymede Yard.
+  Rocinante: Rocinante to Ganymede Yard Control. Ready to depart.
+  Ganymede Yard Control: Rocinante, Ganymede Yard Control. Cleared for departure. Release when ready.
+  Rocinante: Roger that. Rocinante, releasing clamps.
+  Ganymede Yard Control: Clean release, Rocinante. Good burn.
+MCRN Hephaestus, visit 1
+  Rocinante: MCRN Hephaestus Control, Rocinante, inbound at 1.5 km. Requesting docking clearance.
+  MCRN Hephaestus Control: Rocinante, MCRN Hephaestus Control. You are authorized for Bay Alpha-8. 10 m/s inside 100 m. Do not deviate.
+  Rocinante: Roger, Bay Alpha-8. 10 inside a hundred. Rocinante.
+  MCRN Hephaestus Control: Rocinante, you're cleared for contact at Bay Alpha-8.
+  MCRN Hephaestus Control: Hard dock confirmed, Rocinante. You may disembark.
+  Rocinante: Rocinante to MCRN Hephaestus Control. Requesting departure.
+  MCRN Hephaestus Control: Rocinante, cleared to undock. 10 m/s until you're 100 m out.
+  Rocinante: Understood, thrusters only until we're clear. Rocinante.
+  MCRN Hephaestus Control: Clean release, Rocinante. Safe travels.
+MCRN Hephaestus, visit 2
+  Rocinante: MCRN Hephaestus Control, Rocinante. We're 1.5 km out and looking for a berth.
+  MCRN Hephaestus Control: Rocinante, MCRN Hephaestus Control. Good to see you again. Take Bay Alpha-8. Hold it to 10 m/s inside 100 m.
+  Rocinante: Copy that, heading for Bay Alpha-8. Rocinante.
+  MCRN Hephaestus Control: Speed, Rocinante. Back it off.
+  Rocinante: Braking. Rocinante.
+  MCRN Hephaestus Control: There you go, Rocinante. Cleared to dock, 4 m/s or less.
+  MCRN Hephaestus Control: Rocinante, hard dock confirmed. Good to have you back.
+  Rocinante: MCRN Hephaestus Control, Rocinante at Bay Alpha-8, ready to cast off.
+  MCRN Hephaestus Control: Rocinante, you are cleared to undock. Keep it to 10 m/s for the first 100 m. Dismissed.
+  Rocinante: Roger that. Rocinante, releasing clamps.
+  MCRN Hephaestus Control: Rocinante, you are clear. Good hunting.
+MCRN Hephaestus, visit 3
+  Rocinante: MCRN Hephaestus Control, Rocinante on approach. Request permission to dock.
+  MCRN Hephaestus Control: Rocinante, MCRN Hephaestus Control. Identity confirmed. Proceed to Bay Alpha-8. No more than 10 m/s inside 100 m.
+  Rocinante: Bay Alpha-8, under 10 m/s inside 100 m. Rocinante.
+  MCRN Hephaestus Control: Rocinante, looking good. Bay Alpha-8 is ready for you.
+  MCRN Hephaestus Control: Rocinante, barely felt that. We show a good seal at Bay Alpha-8.
+  Rocinante: MCRN Hephaestus Control, this is Rocinante. Reactor's warm. Requesting clearance to undock.
+  MCRN Hephaestus Control: Leaving already, Rocinante? You're cleared to depart. 10 m/s until you're 100 m out.
+  Rocinante: Roger, thanks for the berth. Rocinante.
+  MCRN Hephaestus Control: Rocinante, MCRN Hephaestus Control. Clear of clamps. Mars thanks you for the visit.
+MCRN Hephaestus, visit 4
+  Rocinante: Hailing MCRN Hephaestus Control. This is Rocinante, 1.5 km out. Looking to dock.
+  MCRN Hephaestus Control: Rocinante, MCRN Hephaestus Control. You know the way. Bay Alpha-8. Speed limit's 10 m/s inside 100 m.
+  Rocinante: Bay Alpha-8, confirmed. Rocinante inbound.
+  MCRN Hephaestus Control: Rocinante, MCRN Hephaestus Control. Reduce speed immediately.
+  MCRN Hephaestus Control: Rocinante, speed, again. Bring it down. That's our hull you're aiming at.
+  Rocinante: Copy, bringing it down. Rocinante.
+  MCRN Hephaestus Control: Rocinante, you slid past it. Back off and try again.
+  Rocinante: Understood, backing out. Rocinante.
+  MCRN Hephaestus Control: Rocinante, that's more like it. Bay Alpha-8 is ready for you.
+  MCRN Hephaestus Control: Welcome back, Rocinante. Clamps locked, seal's holding at Bay Alpha-8.
+  Rocinante: Rocinante to MCRN Hephaestus Control. Ready to depart.
+  MCRN Hephaestus Control: Rocinante, MCRN Hephaestus Control. Departure authorized. Keep it to 10 m/s for the first 100 m.
+  Rocinante: Roger that, thrusters only until we're clear. Rocinante.
+  MCRN Hephaestus Control: That's you clear, Rocinante. Fly safe.
+UN Luna Dock, visit 1
+  Rocinante: UN Luna Dock Control, Rocinante on approach. Looking to dock.
+  UN Luna Dock Control: Rocinante, UN Luna Dock Control. Your docking request is approved, Berth G-14. 10 m/s inside 100 m. Thank you for your patience.
+  Rocinante: Acknowledged, Berth G-14. 10 inside a hundred. Rocinante.
+  UN Luna Dock Control: Rocinante, alignment's good. Berth G-14 is ready for you.
+  UN Luna Dock Control: Rocinante, barely felt that. We show a good seal at Berth G-14.
+  Rocinante: UN Luna Dock Control, Rocinante. We're sealed up, requesting clearance to undock.
+  UN Luna Dock Control: Rocinante, understood. Clamps are yours to release. No more than 10 m/s until 100 m.
+  Rocinante: Copy that. Rocinante, releasing clamps.
+  UN Luna Dock Control: Rocinante, UN Luna Dock Control. You're clear. Have a pleasant flight.
+UN Luna Dock, visit 2
+  Rocinante: UN Luna Dock Control, this is Rocinante. Request permission to dock.
+  UN Luna Dock Control: Good day, Rocinante. You're registered for Berth G-14. Speed limit's 10 m/s inside 100 m.
+  Rocinante: Berth G-14, under 10 m/s inside 100 m. Rocinante.
+  UN Luna Dock Control: Rocinante, UN Luna Dock Control. You're in violation of the speed limit. Slow down, please.
+  UN Luna Dock Control: There you go, Rocinante. Cleared to dock, 4 m/s or less.
+  UN Luna Dock Control: Rocinante, docking complete. Have your customs forms ready.
+  Rocinante: UN Luna Dock Control, this is Rocinante. All aboard and buttoned up. Ready to cast off.
+  UN Luna Dock Control: Rocinante, UN Luna Dock Control. Nothing in your way. Release when ready.
+  Rocinante: Roger, thrusters only until we're clear. Rocinante.
+  UN Luna Dock Control: Rocinante, you're clear. Thank you for visiting.
+UN Luna Dock, visit 3
+  Rocinante: Hailing UN Luna Dock Control. This is Rocinante, 1.5 km out. Requesting docking clearance.
+  UN Luna Dock Control: Rocinante, UN Luna Dock Control. Your docking request is approved, Berth G-14. Keep it under 10 m/s inside 100 m. Thank you for your patience.
+  Rocinante: Berth G-14, confirmed. Rocinante inbound.
+  UN Luna Dock Control: Rocinante, you're on the line. Cleared to dock, 4 m/s or less.
+  UN Luna Dock Control: Rocinante, clamps engaged. Good to have you back.
+  Rocinante: UN Luna Dock Control, Rocinante at Berth G-14, ready to depart.
+  UN Luna Dock Control: Rocinante, short visit. Your way out is open. Release when ready.
+  UN Luna Dock Control: You're free and clear, Rocinante. Safe travels.
+UN Luna Dock, visit 4
+  Rocinante: UN Luna Dock Control, Rocinante, 1.5 km out, requesting docking.
+  UN Luna Dock Control: Rocinante, UN Luna Dock Control. Back again? Berth G-14 is open. 10 m/s inside 100 m.
+  Rocinante: Copy, heading for Berth G-14. Rocinante.
+  UN Luna Dock Control: Rocinante, reduce speed.
+  Rocinante: Braking. Rocinante.
+  UN Luna Dock Control: Rocinante, I'm not asking. Brake now.
+  Rocinante: Acknowledged, easing off.
+  UN Luna Dock Control: Rocinante, abort, abort. Back out and line up again.
+  UN Luna Dock Control: Much better, Rocinante. Cleared to dock.
+  UN Luna Dock Control: Rocinante, hard dock confirmed. Our paint will recover.
+  Rocinante: Rocinante to UN Luna Dock Control. Requesting clearance to undock.
+  UN Luna Dock Control: Cleared for departure, Rocinante. Release when ready, keep it to 10 m/s for the first 100 m.
+  UN Luna Dock Control: Rocinante, you're clear of the clamps. Fly safe.

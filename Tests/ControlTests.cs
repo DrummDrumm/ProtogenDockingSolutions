@@ -7,15 +7,15 @@ using ProtogenDocking;
 
 internal static partial class Program
 {
-    private static ControlInput Approaching(double range, int speed = 0, bool reading = true, bool overshot = false, long pad = 7, string padName = "Dock B-3 [Dock]") => new ControlInput
+    private static ControlInput Approaching(double range, int speed = 0, bool reading = true, bool overshot = false, long pad = 7) => new ControlInput
     {
-        Seated = true, Ship = "Rocinante", HasDock = true, Station = "Tycho Station", Pad = padName, PadId = pad, Range = range,
+        Seated = true, Ship = "Rocinante", HasDock = true, Station = "Tycho Station", PadId = pad, Range = range,
         Reading = reading, SpeedLevel = speed, Overshot = overshot,
     };
 
     private static ControlInput DockedAt() => new ControlInput
     {
-        Seated = true, Ship = "Rocinante", Docked = true, DockedStation = "Tycho Station", DockedPad = "Dock B-3",
+        Seated = true, Ship = "Rocinante", Docked = true, DockedStation = "Tycho Station", DockedPadId = 7,
     };
 
     private static void ControlTests(string root)
@@ -42,31 +42,25 @@ internal static partial class Program
         // names
         Check(DockControl.Names.Control("Tycho", false) == "Tycho Control" && DockControl.Names.Control("Large Grid 4821", true) == "Ship Control"
               && DockControl.Names.Control("", false) == "Station Control", "control: names (unnamed grids get Station / Ship Control)");
-        Check(DockControl.Names.Pad("Dock B-3 [Dock]") == "Dock B-3" && DockControl.Names.Pad("[Dock]") == "your berth", "control: pad names lose their tags");
+        Check(DockControl.Names.Clean("Dock B-3 [Dock]") == "Dock B-3" && DockControl.Names.Clean("[Dock]") == "", "control: names lose their tags");
+        Check(DockControl.Names.Control("Tycho Station", false) == "Tycho Control" && DockControl.Names.Control("Station", false) == "Station Control", "control: Tycho Station answers as Tycho Control");
+        Check(DockControl.Names.Range(1460) == "1.5 km" && DockControl.Names.Range(2000) == "2 km" && DockControl.Names.Range(430) == "450 m" && DockControl.Names.Range(970) == "1 km" && DockControl.Names.Range(63) == "60 m",
+              "control: distances as you'd say them");
 
-        // the phrases: both voices have every call, several ways, each with the names it needs
-        foreach (var belterVoice in new[] { false, true })
+        PhraseTests(root);
         {
-            var tab = ControlPhrases.For(belterVoice);
-            string vn = belterVoice ? "belter" : "standard";
-            Check(ControlPhrases.All.Keys.All(tab.ContainsKey) && tab.Keys.All(ControlPhrases.All.ContainsKey), "phrases " + vn + ": the same calls in both voices");
-            var need = new Dictionary<string, string[]>
+            var b1 = new ControlBerths();
+            bool unique = true, steady = true;
+            var show = new List<string>();
+            foreach (var (place, ship) in new[] { ("Tycho Station", false), ("Ceres", false), ("Ganymede Yard", false), ("Io Relay", false), ("MCRN Hephaestus", false), ("UN Luna Dock", false), ("", false), ("Behemoth", true) })
             {
-                ["request"] = new[] { "{control}", "{ship}" }, ["approved"] = new[] { "{pad}", "{speed}", "{ship}" }, ["newpad"] = new[] { "{pad}" },
-                ["continue"] = new[] { "{pad}" }, ["depart"] = new[] { "{control}", "{ship}" },
-            };
-            var missing = new List<string>();
-            foreach (var kv in tab)
-                foreach (var line in kv.Value)
-                {
-                    if (!line.Contains("{ship}")) missing.Add(kv.Key + ": " + line);
-                    if (need.TryGetValue(kv.Key, out var needs)) foreach (var x in needs) if (!line.Contains(x)) missing.Add(kv.Key + " lacks " + x + ": " + line);
-                    if (System.Text.RegularExpressions.Regex.IsMatch(line.Replace("{ship}", "").Replace("{control}", "").Replace("{station}", "").Replace("{pad}", "").Replace("{speed}", "").Replace("{final}", ""), "[{}]"))
-                        missing.Add(kv.Key + " has an unknown placeholder: " + line);
-                }
-            Check(missing.Count == 0, "phrases " + vn + ": every line names the ship and has what its call needs" + (missing.Count > 0 ? " (" + string.Join("; ", missing.Take(3)) + ")" : ""));
-            int few = tab.Count(kv => kv.Value.Length < (belterVoice ? 2 : 3));
-            Check(few == 0, "phrases " + vn + ": at least " + (belterVoice ? 2 : 3) + " ways to say each call");
+                var names = Enumerable.Range(1, 30).Select(i => b1.Name(place, ship, 100000L * i + 17)).ToList();
+                unique &= names.Distinct().Count() == 30 && names.Select(x => x.Split(' ')[0]).Distinct().Count() == 1;
+                steady &= names[0] == new ControlBerths().Name(place, ship, 100017) && names[5] == b1.Name(place, ship, 600017);
+                show.Add(place + ": " + string.Join(", ", names.Take(3)));
+            }
+            Check(unique, "berths: official names, one style per station, none twice (" + string.Join("; ", show) + ")");
+            Check(steady, "berths: a connector keeps its name");
         }
         Check(ControlPhrases.BeltPlace("Tycho Station") && ControlPhrases.BeltPlace("Ceres Hub") && ControlPhrases.BeltPlace("OPA Outpost 7")
               && !ControlPhrases.BeltPlace("Luna Yard") && !ControlPhrases.BeltPlace("Station") && !ControlPhrases.BeltPlace(""), "voice: Belt stations are known by name");
@@ -79,7 +73,7 @@ internal static partial class Program
             var vc = new DockControl { Rng = new Random(7), Voice = "standard" };
             var said = new List<string>();
             for (int i = 0; i < 12; i++) { vc.Request(i * 30, Approaching(1500, reading: false)); said.Add(vc.Lines.Last().Text); vc.Reset(); }
-            Check(said.Zip(said.Skip(1), (x, y) => x != y).All(b => b) && said.Distinct().Count() >= 3, "voice: calls vary and never repeat straight away (" + said.Distinct().Count() + " different)");
+            Check(said.Zip(said.Skip(1), (x, y) => x != y).All(b => b) && said.Distinct().Count() >= 9, "voice: calls vary and never repeat straight away (" + said.Distinct().Count() + " of 12 different)");
             Check(!new DockControl { Voice = "standard" }.BelterNow, "voice: standard is never Belter");
             var bc = new DockControl { Voice = "belter" };
             bc.Request(0, Approaching(1500, reading: false));
@@ -98,14 +92,16 @@ internal static partial class Program
         Check(c.State == DockControl.Phase.Idle && c.Lines.Count == 0, "control: quiet until you call (auto off)");
         string note = c.Request(t, Approaching(1500, reading: false));
         Check(note == "" && c.State == DockControl.Phase.Requested && c.Lines.Count == 1 && c.Lines[0].Pilot
-              && c.Lines[0].Text.Contains("Tycho Station Control") && c.Lines[0].Text.Contains("Rocinante"), "control: your request goes out (" + c.Lines.Last() + ")");
+              && c.Lines[0].Text.Contains("Tycho Control") && c.Lines[0].Text.Contains("Rocinante"), "control: your request goes out (" + c.Lines.Last() + ")");
         c.Update(t + 1, Approaching(1480, reading: false));
         Check(c.Lines.Count == 1, "control: no answer before the reply delay");
         c.Update(t + 2, Approaching(1460, reading: false));
-        Check(c.State == DockControl.Phase.Inbound && c.Lines.Count == 2 && !c.Lines[1].Pilot && c.Lines[1].Text.Contains("Dock B-3")
-              && c.Lines[1].Text.Contains("10 m/s") && !c.Lines[1].Text.Contains("[Dock]"), "control: approved, with the berth and speed (" + c.Lines.Last() + ")");
+        Check(c.State == DockControl.Phase.Inbound && c.Lines.Count == 2 && !c.Lines[1].Pilot && c.Lines[1].Text.Contains(new ControlBerths().Name("Tycho Station", false, 7))
+              && c.Lines[1].Text.Contains("10 m/s"), "control: approved, with the berth and speed (" + c.Lines.Last() + ")");
 
         // too fast: one warning, not again until calm for a while
+        c.Update(t + 4.5, Approaching(1400, reading: false));
+        Check(c.Lines.Count == 3 && c.Lines[2].Pilot && c.Lines[2].ReadBack && c.Headline == c.Lines[1], "control: you read it back, and the header keeps Control's call (" + c.Lines.Last() + ")");
         c.Update(t + 10, Approaching(80, speed: 2));
         c.Update(t + 10.5, Approaching(75, speed: 2));
         Check(c.Lines.Count(l => l.Level == 2) == 1, "control: one 'reduce speed' while too fast");
@@ -156,13 +152,14 @@ internal static partial class Program
         var p = new DockControl();
         p.Request(400, Approaching(500, reading: false, pad: 1));
         p.Update(402, Approaching(480, reading: false, pad: 1));
-        int before = p.Lines.Count;
-        p.Update(403, Approaching(470, reading: false, pad: 2, padName: "Dock B-4"));
+        Func<int> calls = () => p.Lines.Count(l => !l.ReadBack);
+        int before = calls();
+        p.Update(403, Approaching(470, reading: false, pad: 2));
         p.Update(404, Approaching(460, reading: false, pad: 1));
-        p.Update(405, Approaching(450, reading: false, pad: 2, padName: "Dock B-4"));
-        Check(p.Lines.Count == before, "control: no berth change while the pick flickers");
-        p.Update(408.5, Approaching(440, reading: false, pad: 2, padName: "Dock B-4"));
-        Check(p.Lines.Count == before + 1 && p.Lines.Last().Text.Contains("Dock B-4"), "control: berth change after it settles (" + p.Lines.Last() + ")");
+        p.Update(405, Approaching(450, reading: false, pad: 2));
+        Check(calls() == before, "control: no berth change while the pick flickers");
+        p.Update(408.5, Approaching(440, reading: false, pad: 2));
+        Check(calls() == before + 1 && p.Lines.Last().Text.Contains(new ControlBerths().Name("Tycho Station", false, 2)), "control: berth change after it settles (" + p.Lines.Last() + ")");
 
         // lost, nothing in range, not seated
         p.Update(410, new ControlInput { Seated = true, Ship = "Rocinante" });
@@ -234,5 +231,110 @@ internal static partial class Program
         float cut = ControlPanel.Draw(shortC, lines, new DockTheme(), 0, 1000, 576, 1, full * 0.6f);
         Check(cut > 0 && cut <= full * 0.6f + 0.5f && shortC.Texts.Any(x => lines.Last().Text.StartsWith(x.Split(':').Last().Trim().Split(' ')[0])) && shortC.Texts.Count < tall.Texts.Count,
               "control panel: a short box drops the oldest lines, keeps the newest");
+    }
+
+    /// <summary>Every template and part can be filled in whatever has a name; then many made-up dockings, read through.</summary>
+    private static void PhraseTests(string root)
+    {
+        string[] fields = { "ship", "control", "station", "pad", "speed", "final", "range" };
+        Func<bool, Dictionary<string, string>> names = named => new Dictionary<string, string>
+        {
+            ["ship"] = "Rocinante", ["control"] = "Tycho Control", ["station"] = named ? "Tycho Station" : "", ["pad"] = "Dock B-3",
+            ["speed"] = "10", ["final"] = "4", ["range"] = "1.5 km",
+        };
+        var bad = new List<string>();
+        foreach (var (table, parts, name) in new[]
+                 {
+                     (ControlPhrases.Standard, ControlPhrases.StandardParts, "standard"), (ControlPhrases.Belter, ControlPhrases.BelterParts, "belter"),
+                     (ControlPhrases.Mars, ControlPhrases.StandardParts, "mars"), (ControlPhrases.Earth, ControlPhrases.StandardParts, "earth"),
+                 })
+        {
+            foreach (var kv in table.Concat(parts))
+            {
+                foreach (var line in kv.Value)
+                {
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, "<([^>]*)>"))
+                        if (!parts.ContainsKey(m.Groups[1].Value.TrimEnd('?').ToLowerInvariant())) bad.Add(name + " " + kv.Key + ": unknown part " + m.Value);
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, "{([^}]*)}"))
+                        if (!fields.Contains(m.Groups[1].Value)) bad.Add(name + " " + kv.Key + ": unknown name " + m.Value);
+                }
+                foreach (bool named in new[] { true, false }) // the station
+                    if (kv.Value.Count(l => ControlTalk.Usable(l, names(named))) < (table.ContainsKey(kv.Key) ? 2 : 3) && !(kv.Key == "transponder")) bad.Add(name + " " + kv.Key + ": too few wordings " + (named ? "with" : "without") + " a named station");
+            }
+        }
+        foreach (var k in ControlPhrases.Mars.Keys.Concat(ControlPhrases.Earth.Keys)) if (!ControlPhrases.Standard.ContainsKey(k)) bad.Add("accent key " + k);
+        Check(ControlPhrases.Standard.Keys.OrderBy(x => x).SequenceEqual(ControlPhrases.Belter.Keys.OrderBy(x => x)), "phrases: the same calls in both voices");
+        Check(bad.Count == 0, "phrases: parts and names are known, and each call works at an unnamed station" + (bad.Count > 0 ? " (" + string.Join("; ", bad.Take(6)) + ")" : ""));
+
+        // thousands of each call, checked for what it must say and for broken text
+        var talk = new ControlTalk { Rng = new Random(3) };
+        var wrong = new List<string>();
+        int longest = 0; string longestLine = "";
+        var variety = new Dictionary<string, HashSet<string>>();
+        foreach (var (belter, accent, set) in new[] { (false, (Dictionary<string, string[]>)null, "standard"), (true, null, "belter"), (false, ControlPhrases.Mars, "mars"), (false, ControlPhrases.Earth, "earth") })
+            foreach (bool named in new[] { true, false }) // the station
+                foreach (var key in ControlPhrases.Standard.Keys)
+                {
+                    string before = null;
+                    var seen = variety[set + (named ? " " : " unnamed ") + key] = new HashSet<string>();
+                    for (int i = 0; i < 400; i++)
+                    {
+                        string s = talk.Line(key, names(named), belter, accent);
+                        seen.Add(s);
+                        if (s == before) wrong.Add("twice running: " + s);
+                        before = s;
+                        if (s.IndexOfAny(new[] { '<', '>', '{', '}' }) >= 0 || s.Contains("  ") || s.Contains(" .") || s.Contains(" ,") || s.Contains(",.") || s.Contains("?,") || s.Contains(".,")
+                            || s.Contains(",,") || s.Contains(". .") || !".!?".Contains(s[s.Length - 1])) wrong.Add("broken: " + s);
+                        foreach (var after in System.Text.RegularExpressions.Regex.Matches(s, "[.!?] ([a-z])").Cast<System.Text.RegularExpressions.Match>()) wrong.Add("small letter: " + s);
+                        if ((key.StartsWith("approved") || key == "newpad" || key == "continue") && !s.Contains("Dock B-3")) wrong.Add("no berth: " + s);
+                        if (key.StartsWith("approved") && !s.Contains("10 m/s")) wrong.Add("no speed: " + s);
+                        if (key == "request" && (!s.Contains("Rocinante") || !s.Contains("Tycho Control"))) wrong.Add("who: " + s);
+                        if (s.Length > longest) { longest = s.Length; longestLine = s; }
+                    }
+                }
+        Check(wrong.Count == 0, "phrases: made-up calls all read right" + (wrong.Count > 0 ? " (" + wrong.Count + ": " + string.Join(" | ", wrong.Distinct().Take(12)) + ")" : ""));
+        Check(longest <= 135, "phrases: short enough for the header (" + longest + ": " + longestLine + ")");
+        Check(variety["standard approved"].Count > 120 && variety["belter approved"].Count > 120 && variety["standard request"].Count >= 20, "phrases: many ways to say a call (approved "
+              + variety["standard approved"].Count + " / " + variety["belter approved"].Count + ", request " + variety["standard request"].Count + " / " + variety["belter request"].Count + ")");
+        Check(ControlPhrases.Accent("MCRN Donnager") == ControlPhrases.Mars && ControlPhrases.Accent("UN Luna Yard") == ControlPhrases.Earth && ControlPhrases.Accent("Marshall's Rest") == null
+              && ControlPhrases.Accent("Union Hub") == null, "phrases: Mars and Earth stations are known by whole words");
+
+        // how it goes shapes the talk
+        var d = new DockControl { Rng = new Random(5), Voice = "standard" };
+        Func<string, ControlLine> last = key => d.Lines.Last(l => l.Key == key);
+        d.Request(0, Approaching(1500, reading: false));
+        d.Update(2, Approaching(1400, reading: false));
+        d.Update(20, Approaching(90, speed: 2));
+        d.Update(24, Approaching(80, speed: 0));
+        d.Update(30, Approaching(70, speed: 0));
+        d.Update(31, Approaching(60, speed: 2));
+        Check(d.Lines.Count(l => l.Key == "slow") == 2, "talk: a second speed warning is its own call (" + last("slow").Text + ")");
+        d.Update(200, Approaching(35, speed: 0));
+        Check(!d.Lines.Any(l => l.ReadBack && l.Time >= 199), "talk: a read-back that's long past isn't said");
+
+        // whole conversations to read (Tests/preview-control-talk.txt)
+        var sb = new System.Text.StringBuilder();
+        int seed = 1;
+        foreach (var place in new[] { "Tycho Station", "Ganymede Yard", "MCRN Hephaestus", "UN Luna Dock" })
+        {
+            var t = new DockControl { Rng = new Random(seed++), Said = l => sb.AppendLine("  " + l) };
+            double now = 0;
+            for (int visit = 0; visit < 4; visit++)
+            {
+                sb.AppendLine(place + ", visit " + (visit + 1));
+                Func<double, int, bool, ControlInput> at = (range, speed, over) => { var x = Approaching(range, speed, range < 200, over); x.Station = place; return x; };
+                Action<double, ControlInput> run = (secs, x) => { for (double e = now + secs; now < e; now += 0.5) t.Update(now, x); };
+                t.Request(now, at(1500, 0, false)); run(10, at(1450, 0, false));
+                if (visit == 1 || visit == 3) { run(5, at(90, 2, false)); run(8, at(60, 0, false)); }
+                if (visit == 3) { run(5, at(55, 2, false)); run(5, at(20, 0, true)); run(8, at(50, 0, false)); }
+                run(8, at(30, 0, false));
+                var docked = DockedAt(); docked.DockedStation = place;
+                run(visit == 2 ? 60 : 400, docked);
+                t.Request(now, docked); run(8, docked);
+                run(5, at(20, 0, false));
+                now += 60;
+            }
+        }
+        File.WriteAllText(Path.Combine(root, "Tests", "preview-control-talk.txt"), sb.ToString());
     }
 }
