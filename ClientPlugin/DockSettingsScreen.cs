@@ -20,7 +20,7 @@ namespace ProtogenDocking;
 /// written to DockingSolutions.ini when it closes. The dock camera's spot per connector stays on /dock offset, and
 /// the theme's single colours and fonts stay in the file.
 /// </summary>
-internal sealed class DockSettingsScreen : MyGuiScreenBase
+internal sealed partial class DockSettingsScreen : MyGuiScreenBase
 {
     private const float RowH = 0.044f, Top = 0.03f;
     /// <summary>The window's background never goes more see-through than this, whatever the game's UI opacity is.</summary>
@@ -80,11 +80,13 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         var s = DockConfig.Current;
         var caption = AddCaption("Protogen Systems Docking Solutions settings");
         // centred in the space right of the tabs (which end at -0.13), so the tabs don't cover it
-        caption.Position = new Vector2((-0.12f + 0.46f) / 2, caption.Position.Y);
+        caption.Position = new Vector2((-0.015f + 0.46f) / 2, caption.Position.Y);
         float top = caption.Position.Y + caption.Size.Y / 2 + Top;
         Tab("Settings", -0.44f, caption.Position.Y, 0, "The settings.");
         Tab("Look", -0.335f, caption.Position.Y, 1, "The Docking Assist's styles and colours, with a preview.");
         Tab("Help", -0.23f, caption.Position.Y, 2, "Brief instructions and explanations.");
+        Tab("2nd Screen", -0.125f, caption.Position.Y, 3, "The Docking Assist on a second monitor, and the shared second screen with the other Protogen plugins, with a preview.");
+        if (tab == 3) { SecondTab(top); Bottom(); return; }
         if (tab == 2) { Help(top); return; }
         if (tab == 1) { Look(top, s); Bottom(); return; }
 
@@ -248,6 +250,7 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
     {
         if (!base.Draw()) return false;
         if (tab == 1 && State == MyGuiScreenState.OPENED) Guard(DrawPreviews);
+        if (tab == 3 && State == MyGuiScreenState.OPENED) Guard(DrawSecond);
         return true;
     }
 
@@ -532,6 +535,8 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
             }
             return;
         }
+        try { if (SecondInput()) return; }
+        catch (Exception e) { layoutHover = null; Plugin.Log.Throttled("second screen preview failed: " + e.Message); }
         try { if (HudInput()) return; }
         catch (Exception e) { pipDragging = pipResizing = ctrlDragging = ctrlResizing = false; Plugin.Log.Throttled("HUD preview drag failed: " + e.Message); }
         // the game focuses the first control the first time a tab is handled (each RecreateControls), which drew the first
@@ -543,7 +548,8 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
 
     private void Tab(string text, float x, float y, int which, string tip)
     {
-        var b = new MyGuiControlButton(new Vector2(x, y), text: new StringBuilder(text), toolTip: tip,
+        // no tooltip on the open tab: it would cover the page's first heading while the mouse is still there after the click
+        var b = new MyGuiControlButton(new Vector2(x, y), text: new StringBuilder(text), toolTip: tab == which ? null : tip,
             originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER, onButtonClick: _ => Guard(() =>
             {
                 if (tab == which) return;
@@ -669,7 +675,7 @@ internal sealed class DockSettingsScreen : MyGuiScreenBase
         var sep = new MyGuiControlSeparatorList();
         sep.AddHorizontal(new Vector2(labelX, y + 0.018f), controlX + controlW - labelX);
         Controls.Add(sep);
-        y += RowH * 0.8f;
+        y += 0.043f; // clear of the line: a row's box reaches 0.02 above its middle
     }
 
     private void Label(string text, string tip)

@@ -33,6 +33,8 @@ internal static class DockConfig
     public static int Version { get; private set; } = 1;
 
     public static DockSettings Current { get { EnsureLoaded(); return ship ?? global; } }
+    /// <summary>The settings that aren't per ship (the second screen's).</summary>
+    public static DockSettings Global { get { EnsureLoaded(); return global; } }
     public static DockTheme Theme => Current.ThemeSource == "auto" && External != null ? External : Current.Theme;
 
     /// <summary>The ship you sit in, by name (null when you're not in a seat).</summary>
@@ -161,6 +163,19 @@ internal static class DockConfig
         }
         else global = s;
         if (save) Save(); else dirty = true;
+        Version++;
+    }
+
+    /// <summary>Changes a setting that isn't per ship (the second screen's) in the global file, and saves it.</summary>
+    public static void ChangeGlobal(Action<DockSettings> change)
+    {
+        EnsureLoaded();
+        var g = global.Copy();
+        change(g);
+        global = g;
+        if (ship != null) { var s = ship.Copy(); change(s); ship = s; }
+        Save();
+        if (ship != null) SaveFile(FilePath, global, ref lastWrite);
         Version++;
     }
 

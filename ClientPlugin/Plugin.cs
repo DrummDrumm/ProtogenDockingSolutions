@@ -22,6 +22,7 @@ public class Plugin : IPlugin
         catch (Exception e) { Log.Write("patching failed, the Docking Assist LCD script and overlay won't load: " + e); }
         DockPip.Init();
         DockHudAreas.Load();
+        try { DockSecondScreen.Load(); } catch (Exception e) { Log.Write("second screen failed to load: " + e.Message); }
     }
 
     public void Update()
@@ -33,6 +34,7 @@ public class Plugin : IPlugin
             DockSettingsScreen.CheckHotkey();
             DockConfig.Poll();
             DockHudAreas.Tick();
+            DockSecondScreen.Update();
             if (PlayGuard.Update(DockClock.Now))
             {
                 bool cam = DockCam.Active;
@@ -59,6 +61,7 @@ public class Plugin : IPlugin
         try { harmony?.UnpatchAll("ProtogenDockingSolutions"); } catch { }
         DockPip.Dispose();
         DockHudAreas.Unload();
+        try { DockSecondScreen.Unload(); } catch { }
         StarMapSignal.Unload();
     }
 

@@ -19,6 +19,7 @@ internal static partial class Program
         DockTests(root);
         StyleTests(root);
         SettingsTests();
+        ScreenAutoTests();
         PipTests();
         DrawTests();
         ControlTests(root);

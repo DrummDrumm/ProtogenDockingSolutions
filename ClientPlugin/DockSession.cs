@@ -59,6 +59,7 @@ internal static class DockCommand
         "/dock on | off | view (1st / 3rd person)\n" +
         "/dock next (your connector) | target (the dock)\n" +
         "/dock mode cam | assist | next (full-screen view: camera / Docking Assist)\n" +
+        "/dock screen on | off | monitor <n> (the Docking Assist on a second monitor)\n" +
         "/dock style holo | tactical | bracket | glass | radial | classic | sleek | next (the Docking Assist's look)\n" +
         "/dock style full | pip | lcd <style> | next | same (a look for one place only; an LCD's Custom Data DockStyle=<style> beats it)\n" +
         "/dock offset <fwd> [<up> <right>] | reset (camera spot)\n" +
@@ -108,6 +109,7 @@ internal static class DockCommand
                 DockConfig.Change(s => s.TargetRange = r);
                 return "Docks are looked for within " + r.ToString("0", CultureInfo.InvariantCulture) + " m.";
             case "pip": return DockPip.Command(args.Skip(1).ToArray());
+            case "screen": case "monitor": case "2nd": return DockSecondScreen.Command(args.Skip(1).ToArray());
             case "atc": case "control": return DockControlRun.Command(args.Skip(1).ToArray());
             case "steer": return DockCam.Steer(false, args.Length > 1 ? args[1].ToLowerInvariant() : null);
             case "damp": case "dampener": return DockCam.Damp(args.Skip(1).ToArray());

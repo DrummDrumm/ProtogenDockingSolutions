@@ -240,6 +240,16 @@
     </Reference>
   </ItemGroup>
 
+  <!-- The second screen's window (WinForms / GDI+): in the .NET Framework for Legacy, the Windows Desktop runtime for
+       .NET 10. Linux has neither: there Pulsar defines LINUX and the window is left out (DockSecondScreen.Available). -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0' And $([MSBuild]::IsOSPlatform('Windows'))">
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
   </ItemGroup>

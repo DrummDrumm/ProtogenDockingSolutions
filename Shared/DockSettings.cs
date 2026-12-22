@@ -36,6 +36,16 @@ public sealed class DockSettings
     public double ScanEvery = 1.5;
     /// <summary>The live dock camera picture inside Docking Assist LCDs: on/off, pictures a second, tallest height (px).</summary>
     public bool LcdFeed = true;
+    /// <summary>The Docking Assist in a window of its own on a second monitor (shared with the other Protogen plugins' windows).</summary>
+    public bool SecondScreen;
+    /// <summary>Its monitor (a Windows device name such as \\.\DISPLAY2); empty: the first one that isn't the main one.</summary>
+    public string SecondScreenMonitor = "";
+    /// <summary>Its share of the second screen beside the 3D Star Map (percent, 10-70).</summary>
+    public int SecondScreenShare = 30;
+    /// <summary>Borderless, filling its place (off: a normal window you move).</summary>
+    public bool SecondScreenFill = true;
+    /// <summary>Hidden until a dock is in range (ScreenAuto).</summary>
+    public bool SecondScreenAuto = true;
     public int LcdFps = 10, LcdRes = 270;
 
     /// <summary>The picture-in-picture dock camera: on, its corner, margins from it (% of the screen), height (% of the screen) and width / height.</summary>
@@ -167,6 +177,14 @@ public sealed class DockSettings
         sb.AppendLine("LcdRes=" + LcdRes.ToString(CultureInfo.InvariantCulture));
         sb.AppendLine("; LcdFeed = the live dock camera picture inside Docking Assist LCDs (off = the drawn view only)");
         sb.AppendLine("LcdFeed=" + (LcdFeed ? "on" : "off"));
+        sb.AppendLine("; SecondScreen = the Docking Assist in a window on a second monitor; SecondScreenMonitor = its monitor (empty: the first non-main one)");
+        sb.AppendLine("SecondScreen=" + (SecondScreen ? "on" : "off"));
+        sb.AppendLine("SecondScreenMonitor=" + SecondScreenMonitor);
+        sb.AppendLine("; SecondScreenShare = its share beside the 3D Star Map (10-70 %); SecondScreenFill = borderless, filling its place");
+        sb.AppendLine("SecondScreenShare=" + SecondScreenShare.ToString(CultureInfo.InvariantCulture));
+        sb.AppendLine("SecondScreenFill=" + (SecondScreenFill ? "on" : "off"));
+        sb.AppendLine("; SecondScreenAuto = the window is hidden until a dock is in range, and goes again a few seconds after");
+        sb.AppendLine("SecondScreenAuto=" + (SecondScreenAuto ? "on" : "off"));
         sb.AppendLine("; Picture-in-picture dock camera: corner tl|tr|bl|br, margins and size in % of the screen, aspect = width / height");
         sb.AppendLine("PipOn=" + (PipOn ? "on" : "off"));
         sb.AppendLine("PipCorner=" + PipCorner);
@@ -276,6 +294,11 @@ public sealed class DockSettings
                 case "LcdFps": if (Num(v, out var lf)) s.LcdFps = (int)DockPipLayout.Clamp(lf, 1, 30); break;
                 case "LcdRes": if (Num(v, out var lr)) s.LcdRes = (int)DockPipLayout.Clamp(lr, 120, 1024); break;
                 case "LcdFeed": if (TryBool(v, out var lfd)) s.LcdFeed = lfd; break;
+                case "SecondScreen": if (TryBool(v, out var ss2)) s.SecondScreen = ss2; break;
+                case "SecondScreenMonitor": s.SecondScreenMonitor = (v ?? "").Trim(); break;
+                case "SecondScreenShare": if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ssp)) s.SecondScreenShare = Math.Max(10, Math.Min(70, ssp)); break;
+                case "SecondScreenAuto": if (TryBool(v, out var ssa)) s.SecondScreenAuto = ssa; break;
+                case "SecondScreenFill": if (TryBool(v, out var ssf)) s.SecondScreenFill = ssf; break;
                 case "PipOn": if (TryBool(v, out var on)) s.PipOn = on; break;
                 case "PipCorner": s.PipCorner = DockPipLayout.NormCorner(v) ?? "tr"; break;
                 case "PipX": if (Num(v, out var px)) s.PipX = DockPipLayout.Clamp(px, 0, 100); break;
