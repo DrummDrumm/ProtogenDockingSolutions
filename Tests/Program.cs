@@ -20,6 +20,7 @@ internal static partial class Program
         StyleTests(root);
         SettingsTests();
         ScreenAutoTests();
+        TurnCueTests();
         PipTests();
         DrawTests();
         ControlTests(root);

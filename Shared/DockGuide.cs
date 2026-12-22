@@ -361,7 +361,7 @@ public static class DockCamRenderer
         }
 
         // which way to turn to face the dock square
-        TurnCue.Draw(c, t, r, cx, cy, Math.Min(w, h) * 0.3f, k);
+        TurnCue.Draw(c, t, r, cx, cy, Math.Min(w, h) * 0.3f, k, w);
 
         Strip(c, t, r, s, w, h, k);
     }

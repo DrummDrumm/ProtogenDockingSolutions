@@ -13,8 +13,8 @@ public static class TurnCue
     /// <summary>Degrees off square that put the diamond on the rim.</summary>
     public const double FullScale = 45;
 
-    /// <summary>radius = how far the diamond can go from the crosshair (px); u = the drawing's scale (1 at 1080p).</summary>
-    public static void Draw(ICanvas c, DockTheme t, DockReading r, float cx, float cy, float radius, float u)
+    /// <summary>radius = how far the diamond can go from the crosshair (px); u = the drawing's scale (1 at 1080p); width = the drawing's (the words stay inside it).</summary>
+    public static void Draw(ICanvas c, DockTheme t, DockReading r, float cx, float cy, float radius, float u, float width)
     {
         if (r == null || !r.HasTarget || r.Locked || r.Connectable || r.Misalign < 0.5) return;
         if (r.TurnRight == 0 && r.TurnUp == 0) return;
@@ -52,9 +52,12 @@ public static class TurnCue
         float px = Math.Max(11, 15 * u);
         bool right = dx >= 0;
         float tx = mx + (right ? d + 5 * u : -d - 5 * u), ty = my - px / 2;
-        if (rim) ty += (dy >= 0 ? 1 : -1) * (d + px * 0.6f);
         // a dark backing so it reads over a busy camera picture
         float tw = c.TextWidth(text, px, StyleKit.Mono), pad = 3 * u;
+        // no room beside the diamond (a small PiP or LCD): moved in from the edge, and above or below the diamond instead
+        float left = right ? tx : tx - tw, inside = Math.Max(2 * pad, Math.Min(left, width - tw - 2 * pad));
+        if (rim || inside != left) ty += (dy >= 0 ? 1 : -1) * (d + px * 0.6f);
+        tx += inside - left;
         c.Rect((right ? tx : tx - tw) - pad, ty - pad * 0.5f, tw + 2 * pad, px + pad, t.Background.WithAlpha(0.75f));
         c.Text(text, tx, ty, px, col, right ? TextAlign.Left : TextAlign.Right, StyleKit.Mono);
     }
@@ -66,6 +69,6 @@ public static class TurnCue
         if (vw <= 0 || vh <= 0) { vx = 0; vy = 0; vw = w; vh = h; }
         // the reach follows the view box; the size follows the whole drawing, like the readouts' text (a PiP's view box is
         // small, and sizing from it left the cue too small to read)
-        Draw(c, t, r, vx + vw / 2, vy + vh / 2, Math.Min(vw, vh) * 0.32f, Math.Max(0.6f, Math.Min(1.6f, Math.Min(w, h) / 450f)));
+        Draw(c, t, r, vx + vw / 2, vy + vh / 2, Math.Min(vw, vh) * 0.32f, Math.Max(0.6f, Math.Min(1.6f, Math.Min(w, h) / 450f)), w);
     }
 }

@@ -148,6 +148,8 @@ internal static class DockHudAreas
         var placed = labels;
         placed.Clear();
         if (taken != null) placed.AddRange(taken);
+        // the labels go on after every outline, so no box's edge runs through one
+        texts.Clear();
         foreach (var a in Others())
         {
             var r = a.Item3;
@@ -177,12 +179,17 @@ internal static class DockHudAreas
                 if (Clashes(placed, at)) continue;
             }
             placed.Add(at);
-            c.Rect(at.X, at.Y, at.Width, at.Height, new HudColor(0, 0, 0, 170));
-            c.Text(Fit(c, label, textPx, lw - 8), at.X + 4, at.Y + 2, textPx, hue.WithAlpha(textA / 255f), TextAlign.Left, false);
+            texts.Add((at, Fit(c, label, textPx, lw - 8), hue.WithAlpha(textA / 255f)));
+        }
+        foreach (var (at, text, col) in texts)
+        {
+            c.Rect(at.X, at.Y, at.Width, at.Height, new HudColor(0, 0, 0, 215));
+            c.Text(text, at.X + 4, at.Y + 2, textPx, col, TextAlign.Left, false);
         }
     }
 
     private static readonly List<RectangleF> labels = new List<RectangleF>();
+    private static readonly List<(RectangleF At, string Text, HudColor Color)> texts = new List<(RectangleF, string, HudColor)>();
 
     private static bool Clashes(List<RectangleF> placed, RectangleF r)
     {
