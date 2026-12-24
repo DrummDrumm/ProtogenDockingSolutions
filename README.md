@@ -181,7 +181,7 @@ your PC only, sends nothing, and other players hear nothing.
 - **Conversation:** each call is put together from parts, so it comes out many ways and wordings aren't reused until
   others have had a turn. The talk follows how it's going: you give your distance and read Control's calls back, a second
   speed warning is sharper than the first, a clean or a messy docking gets a remark, and a station you've docked at
-  since the game started may welcome you back.
+  since the world was loaded may welcome you back.
 - **Voice:** **Voice** in the settings window or `/dock atc voice auto | standard | belter` picks who talks. *Auto* (the
   default) answers in Belter creole mixed with English at a Belt station (a name with Ceres, Tycho, Eros, Pallas, Vesta,
   Hygiea, Medina, Anderson, Belt, OPA...) and in standard radio talk elsewhere. Stations named for Mars (or MCRN) sound

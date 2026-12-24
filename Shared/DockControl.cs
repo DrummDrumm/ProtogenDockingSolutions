@@ -272,7 +272,7 @@ public sealed class DockControl
         FreshApproach();
     }
 
-    /// <summary>You've docked at this station before (since the game started).</summary>
+    /// <summary>You've docked at this station before (since the world was loaded).</summary>
     private bool Been => visits.ContainsKey(station);
 
     private void FreshApproach() { slows = goArounds = 0; watched = false; }
