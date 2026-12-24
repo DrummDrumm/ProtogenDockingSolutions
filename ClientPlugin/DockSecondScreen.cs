@@ -514,10 +514,10 @@ internal static class DockSecondScreen
 
         protected override bool ShowWithoutActivation => true;
 
-        /// <summary>A click here never takes the focus from the game (it still has its taskbar button).</summary>
+        /// <summary>A click here never takes the focus from the game (only a normal window has its own taskbar button).</summary>
         protected override CreateParams CreateParams
         {
-            get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x00040000; /* WS_EX_NOACTIVATE, WS_EX_APPWINDOW */ return cp; }
+            get { var cp = base.CreateParams; cp.ExStyle = SecondScreenHub.Listed(cp.ExStyle, full); return cp; }
         }
 
         /// <summary>Touches stay here: made into mouse input by Windows, they would steer the ship.</summary>
@@ -544,6 +544,7 @@ internal static class DockSecondScreen
                 var b = Bounds;
                 Bounds = new Rectangle(b.X + b.Width / 8, b.Y + b.Height / 8, b.Width * 3 / 4, b.Height * 3 / 4);
             }
+            SecondScreenHub.Relist(this);
         }
 
         /// <summary>Any thread: stand here (desktop pixels) while it fills its place.</summary>
